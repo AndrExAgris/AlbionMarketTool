@@ -1,0 +1,220 @@
+/* =====================================================================
+   Albion Market Tool · albion.css
+   Classes próprias do projeto, por cima da Brasa (tokens.css, brasa.css,
+   brasa.js). Prefixo amt-. Só variáveis da Brasa: nenhuma cor, espaço,
+   raio ou família de fonte escrita à mão.
+   ===================================================================== */
+
+/* ---------- Vistas (uma por item da navegação) ---------- */
+.amt-vista { padding-block: var(--e-6) var(--e-7); }
+.amt-vista[hidden] { display: none; }
+#conteudo:focus { outline: none; }
+
+.amt-vista h2 { margin: var(--e-6) 0 var(--e-3); }
+.amt-vista .secao-cabecalho + h2,
+.amt-vista h2:first-child { margin-top: 0; }
+.amt-vista h3 { margin-bottom: var(--e-2); }
+
+/* Indicador do servidor no cabeçalho */
+.amt-servidor { flex-shrink: 0; }
+
+/* ---------- Explorador: filtros à esquerda, resultados à direita ---------- */
+.amt-explorador {
+  display: grid;
+  grid-template-columns: 19rem minmax(0, 1fr);
+  gap: var(--e-6);
+  align-items: start;
+}
+.amt-filtros {
+  position: sticky;
+  top: calc(var(--altura-cabecalho) + var(--e-4));
+  max-height: calc(100dvh - var(--altura-cabecalho) - var(--e-6));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  gap: var(--e-4);
+  padding: var(--e-4);
+  background: var(--cor-superficie-1);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-g);
+}
+.amt-filtros-titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  font-family: var(--fonte-interface);
+  font-size: var(--t-interface);
+  font-weight: 600;
+  color: var(--cor-acento-texto);
+}
+.amt-grupo { border: 0; padding: 0; min-width: 0; display: grid; gap: var(--e-1); }
+.amt-grupo > legend { margin-bottom: var(--e-1); padding: 0; }
+
+/* Caixa de opções que rola (categorias, cidades de venda) */
+.amt-caixa-opcoes {
+  display: grid;
+  gap: var(--e-1);
+  max-height: 10.5rem;
+  overflow-y: auto;
+  padding: var(--e-2) var(--e-3);
+  background: var(--cor-fundo);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra-afundado);
+}
+.amt-caixa-opcoes .opcao { display: flex; min-height: 1.75rem; }
+.amt-caixa-opcoes .amt-todas { font-weight: 600; }
+.amt-caixa-opcoes .amt-separador { border-top: 1px solid var(--cor-borda); margin-block: var(--e-1); }
+.amt-contagem { margin-left: auto; color: var(--cor-texto-3); font-size: var(--t-pequeno); font-variant-numeric: tabular-nums; }
+
+.amt-ajustes { display: grid; gap: var(--e-2); }
+.amt-ajustes .opcao { align-items: flex-start; }
+.amt-nats { display: grid; gap: var(--e-1); }
+.amt-nats .etiqueta { justify-self: start; margin-left: calc(2.5rem + var(--e-2)); }
+.amt-nats .etiqueta:empty { display: none; }
+
+.amt-filtros .segmentado { width: 100%; }
+.amt-filtros .segmentado label { flex: 1; }
+.amt-filtros .segmentado span { width: 100%; justify-content: center; }
+.amt-buscar { width: 100%; }
+
+.amt-resultados { min-width: 0; display: grid; gap: var(--e-4); }
+.amt-resultados .secao-cabecalho { margin-bottom: 0; }
+.amt-status:empty { display: none; }
+.amt-status-linha { display: flex; align-items: center; gap: var(--e-2); color: var(--cor-texto-2); }
+.amt-status-linha .icone { color: var(--cor-acento-repouso); font-size: 1.25rem; }
+.amt-nota {
+  max-width: var(--largura-leitura);
+  padding-top: var(--e-4);
+  border-top: 1px solid var(--cor-borda);
+}
+
+/* ---------- Tabelas de preço ---------- */
+.amt-icone-celula { width: 3.5rem; padding-right: 0; }
+.amt-icone-item,
+.amt-icone-pequeno,
+.amt-icone-grande {
+  display: block;
+  background: var(--cor-superficie-2);
+  border-radius: var(--raio);
+  object-fit: contain;
+}
+.amt-icone-item { width: 2.75rem; height: 2.75rem; }
+.amt-icone-pequeno { width: 2rem; height: 2rem; border-radius: var(--raio-p); }
+.amt-icone-grande { width: 6.5rem; height: 6.5rem; border-radius: var(--raio-g); }
+.amt-lucro { color: var(--cor-sucesso-texto); font-weight: 600; white-space: nowrap; }
+.amt-data { display: block; font-size: var(--t-pequeno); color: var(--cor-texto-3); white-space: nowrap; }
+.amt-vazio-celula { color: var(--cor-texto-3); }
+.amt-nome-item { font-weight: 500; }
+.amt-qualidade { display: block; font-size: var(--t-pequeno); color: var(--cor-texto-2); }
+.tabela td { vertical-align: middle; }
+.amt-esqueleto-linha td { padding-block: var(--e-3); }
+
+/* ---------- Busca de item ---------- */
+.amt-busca-linha { align-items: center; margin-bottom: var(--e-5); --espaco: var(--e-4); }
+.amt-busca { position: relative; flex: 1 1 22rem; max-width: 34rem; }
+.amt-sugestoes {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + var(--e-1));
+  left: 0;
+  right: 0;
+  max-height: 22rem;
+  overflow-y: auto;
+  padding: var(--e-1);
+  background: var(--cor-superficie-1);
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra-flutuante);
+}
+.amt-sugestoes[hidden] { display: none; }
+.amt-sugestao {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+  width: 100%;
+  padding: var(--e-2);
+  border: 0;
+  border-radius: var(--raio-p);
+  background: none;
+  color: var(--cor-texto);
+  text-align: left;
+  cursor: pointer;
+}
+.amt-sugestao:hover, .amt-sugestao:focus-visible { background: var(--cor-realce); outline: none; }
+.amt-sugestao .etiqueta { margin-left: auto; }
+.amt-sugestoes-vazio { padding: var(--e-3); color: var(--cor-texto-2); }
+
+.amt-item-cabecalho {
+  display: flex;
+  align-items: center;
+  gap: var(--e-5);
+  margin-bottom: var(--e-5);
+}
+.amt-item-cabecalho h2 { margin: 0 0 var(--e-2); }
+.amt-item-cabecalho .linha { --espaco: var(--e-2); }
+.amt-periodos { margin-bottom: var(--e-4); }
+
+/* ---------- Craft ---------- */
+.amt-grade-craft {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(7.5rem, 100%), 1fr));
+  gap: var(--e-2);
+  margin-block: var(--e-3) var(--e-5);
+}
+button.amt-escolha-craft {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--e-2);
+  width: 100%;
+  padding: var(--e-3) var(--e-2);
+  font: inherit;
+  text-align: center;
+}
+.amt-escolha-craft span { font-size: var(--t-pequeno); color: var(--cor-texto-2); line-height: 1.25; }
+.amt-escolha-craft[aria-pressed="true"] {
+  background: var(--cor-acento-fundo);
+  border-color: var(--cor-acento);
+}
+.amt-escolha-craft[aria-pressed="true"] span { color: var(--cor-texto); font-weight: 500; }
+.amt-escolha-craft:focus-visible { outline: 2px solid var(--cor-acento); outline-offset: 2px; }
+
+.amt-tier { display: flex; align-items: center; gap: var(--e-3); margin-bottom: var(--e-4); }
+.amt-tier .campo { width: auto; min-width: 6rem; }
+.amt-receita { max-width: 40rem; }
+.amt-receita-cabecalho { display: flex; align-items: center; gap: var(--e-4); margin-bottom: var(--e-4); }
+.amt-receita-cabecalho .amt-icone-item { width: 3.5rem; height: 3.5rem; }
+.amt-receita-cabecalho h3 { margin: 0 0 var(--e-1); }
+.amt-recursos { list-style: none; padding: 0; display: grid; gap: var(--e-2); }
+.amt-recursos li { display: flex; align-items: center; gap: var(--e-3); }
+.amt-recursos strong { font-variant-numeric: tabular-nums; min-width: 2.5rem; text-align: right; }
+
+/* ---------- Ilhas ---------- */
+.amt-custos { --minimo: 19rem; }
+.amt-custos h3 { font-size: var(--t-h4); }
+.amt-fonte { margin-top: calc(-1 * var(--e-2)); margin-bottom: var(--e-4); max-width: var(--largura-leitura); }
+
+/* ---------- Configurações (linha padrão da Brasa) ---------- */
+.amt-config { max-width: 46rem; }
+.amt-config .lista-rotulo:first-of-type { margin-top: 0; }
+.amt-config-linha {
+  display: grid;
+  gap: var(--e-3);
+  padding: var(--e-4);
+  grid-template-columns: 10rem minmax(0, 1fr);
+  align-items: center;
+}
+.amt-config-linha + .amt-config-linha { border-top: 1px solid var(--cor-borda); }
+
+/* ---------- Celular ---------- */
+@media (max-width: 56rem) {
+  .amt-explorador { grid-template-columns: minmax(0, 1fr); gap: var(--e-5); }
+  .amt-filtros { position: static; max-height: none; overflow: visible; }
+  .amt-item-cabecalho { gap: var(--e-4); }
+  .amt-icone-grande { width: 4.5rem; height: 4.5rem; }
+  .amt-config-linha { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 30rem) {
+  .amt-servidor { display: none; }
+}
