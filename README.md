@@ -34,12 +34,13 @@ albion-market-tool/
 ├── Makefile
 ├── Dockerfile              imagem do frontend (nginx)
 ├── nginx.conf              serve o HTML e faz proxy de /api/ para o backend
-├── albion_market_explorer.html   frontend, vira index.html na imagem
-├── albion.css              classes próprias do projeto (prefixo amt-)
-├── brasa/                  base visual Brasa, copiada sem edição
-│   ├── tokens.css
-│   ├── brasa.css
-│   └── brasa.js
+├── web/
+│   ├── index.html          frontend, arquivo único (HTML+JS, sem framework)
+│   ├── app.css              classes próprias do projeto (prefixo amt-)
+│   └── brasa/               base visual Brasa, copiada sem edição
+│       ├── tokens.css
+│       ├── brasa.css
+│       └── brasa.js
 └── backend/
     ├── Dockerfile
     ├── package.json
@@ -49,7 +50,7 @@ albion-market-tool/
 
 ## Visual
 
-O frontend usa a Brasa, a base visual comum dos projetos web do André. A ordem de carga no `<head>` é `brasa/tokens.css`, `brasa/brasa.css`, `brasa/brasa.js` e depois `albion.css`. Os três arquivos da Brasa não devem ser editados aqui: o que for próprio do projeto vai no `albion.css`, só com as variáveis da Brasa (`--cor-*`, `--e-1` a `--e-8`, `--raio*`, `--fonte-*`).
+O frontend usa a Brasa, a base visual comum dos projetos web do André. A ordem de carga no `<head>` é `brasa/tokens.css`, `brasa/brasa.css`, `brasa/brasa.js` e depois `app.css`. Os três arquivos da Brasa não devem ser editados aqui: o que for próprio do projeto vai no `app.css`, só com as variáveis da Brasa (`--cor-*`, `--e-1` a `--e-8`, `--raio*`, `--fonte-*`).
 
 Padrões do projeto, declarados no `<html>`: paleta Sóbria, densidade compacta, tema escuro, português. Servidor, idioma, tema, paleta, densidade e tamanho do texto mudam na tela **Configurações** e ficam salvos no navegador.
 

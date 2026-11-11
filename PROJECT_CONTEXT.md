@@ -14,14 +14,15 @@ Repositório: `https://github.com/AndrExAgris/Albion_market_tool`
 Albion_market_tool/
 ├── docker-compose.yml       # 2 serviços: backend + web (nginx)
 ├── Makefile                 # up / down / restart / clean / update / logs / status
-├── Dockerfile               # build do frontend (nginx): HTML, albion.css e brasa/
+├── Dockerfile               # build do frontend (nginx): HTML, app.css e brasa/
 ├── nginx.conf               # serve o HTML e faz proxy de /api/ pro backend
-├── albion_market_explorer.html   # frontend, arquivo único (HTML+JS, sem framework)
-├── albion.css               # classes próprias do projeto (prefixo amt-), só variáveis da Brasa
-├── brasa/                   # base visual Brasa, copiada inteira e sem edição
-│   ├── tokens.css
-│   ├── brasa.css
-│   └── brasa.js
+├── web/
+│   ├── index.html           # frontend, arquivo único (HTML+JS, sem framework)
+│   ├── app.css               # classes próprias do projeto (prefixo amt-), só variáveis da Brasa
+│   └── brasa/                # base visual Brasa, copiada inteira e sem edição
+│       ├── tokens.css
+│       ├── brasa.css
+│       └── brasa.js
 ├── README.md
 └── backend/
     ├── Dockerfile
@@ -91,8 +92,8 @@ Albion_market_tool/
 
 O visual segue a **Brasa**, a base visual comum dos projetos web do André (grafite, laranja como acento, serifa Literata para títulos, IBM Plex Sans para a interface, ícones Material Symbols). O antigo `style.css` (azul-marinho com destaque azul) foi removido.
 
-- `brasa/tokens.css`, `brasa/brasa.css` e `brasa/brasa.js` são cópias inteiras e sem edição do sistema; para atualizar a Brasa, troque os três arquivos.
-- `albion.css` só tem classes próprias com prefixo `amt-` e só usa variáveis da Brasa.
+- `web/brasa/tokens.css`, `web/brasa/brasa.css` e `web/brasa/brasa.js` são cópias inteiras e sem edição do sistema; para atualizar a Brasa, troque os três arquivos.
+- `web/app.css` só tem classes próprias com prefixo `amt-` e só usa variáveis da Brasa.
 - Perfil: ferramenta de dados, `data-paleta="sobria" data-densidade="compacta"`, tema escuro por padrão.
 - Peças usadas: Cabecalho com `.nav-topo`, Tabela, Campo, Busca, Escolha (interruptor, caixas, segmentado), Cartao (seletor de craft), Migalhas, Etiqueta, Alerta (erros dizem como resolver), Vazio, Carregando (esqueletos) e a tela padrão de Configuracoes.
 - Tema só muda em Configurações (sem botão de sol e lua).
