@@ -1,58 +1,73 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-paleta="sobria" data-densidade="compacta">
+<html lang="pt-BR" data-tema="sistema" data-primaria="laranja" data-secundaria="teal" data-densidade="compacta">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Albion Market Tool</title>
-<link rel="stylesheet" href="brasa/tokens.css">
-<link rel="stylesheet" href="brasa/brasa.css">
-<script src="brasa/brasa.js"></script>
+<link rel="stylesheet" href="open-design/tokens.css">
+<link rel="stylesheet" href="open-design/bundle.css">
+<script src="open-design/open-design.js"></script>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
 <a class="pular-conteudo botao" href="#conteudo" id="pularConteudo" data-i18n="skip">Ir para o conteúdo</a>
 
-<header class="cabecalho">
-  <div class="cabecalho-conteudo container-total">
-    <a class="marca" href="#explorador"><span class="icone icone-cheio" aria-hidden="true">storefront</span> Albion Market Tool</a>
-    <nav class="nav-topo rolagem-x" aria-label="Principal" id="navPrincipal">
-      <a class="nav-item" href="#explorador" data-vista="explorador"><span class="icone" aria-hidden="true">trending_up</span> <span data-i18n="marketExplorer">Explorador de mercado</span></a>
-      <a class="nav-item" href="#item" data-vista="item"><span class="icone" aria-hidden="true">search</span> <span data-i18n="itemSearch">Buscar item</span></a>
-      <a class="nav-item" href="#craft" data-vista="craft"><span class="icone" aria-hidden="true">construction</span> <span data-i18n="craftingGuide">Craft</span></a>
-      <a class="nav-item" href="#ilhas" data-vista="ilhas"><span class="icone" aria-hidden="true">agriculture</span> <span data-i18n="islandsTab">Ilhas</span></a>
-      <a class="nav-item" href="#configuracoes" data-vista="configuracoes"><span class="icone" aria-hidden="true">tune</span> <span data-i18n="settingsTab">Configurações</span></a>
-    </nav>
-    <span class="etiqueta empurra amt-servidor" id="servidorAtual"><span class="icone" aria-hidden="true">public</span> <span id="servidorNome">Américas</span></span>
+<div class="topo-site">
+  <header class="barra-superior">
+    <div class="contexto"><a class="marca" href="#explorador"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21l18 0"/><path d="M3 7v1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1h-18l2 -4h14l2 4"/><path d="M5 21l0 -10.15"/><path d="M19 21l0 -10.15"/><path d="M9 21v-4a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v4"/></svg> Albion Market Tool</a></div>
+    <span class="etiqueta amt-servidor" data-cor="secundaria" id="servidorAtual"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M3.6 9h16.8"/><path d="M3.6 15h16.8"/><path d="M11.5 3a17 17 0 0 0 0 18"/><path d="M12.5 3a17 17 0 0 1 0 18"/></svg> <span id="servidorNome">Américas</span></span>
+    <button class="botao botao-terciario botao-icone" type="button" data-od-alternar="config" aria-label="Configurações" title="Configurações" id="botaoConfig" aria-haspopup="dialog" aria-expanded="false"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065"/><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/></svg></button>
+  </header>
+  <nav class="abas" aria-label="Principal" id="navPrincipal">
+    <a class="aba" href="#explorador" data-vista="explorador"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6 -6l4 4l8 -8"/><path d="M14 7l7 0l0 7"/></svg> <span data-i18n="marketExplorer">Explorador de mercado</span></a>
+    <a class="aba" href="#item" data-vista="item"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/><path d="M21 21l-6 -6"/></svg> <span data-i18n="itemSearch">Buscar item</span></a>
+    <a class="aba" href="#craft" data-vista="craft"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.414 10l-7.383 7.418a2.091 2.091 0 0 0 0 2.967a2.11 2.11 0 0 0 2.976 0l7.407 -7.385"/><path d="M18.121 15.293l2.586 -2.586a1 1 0 0 0 0 -1.414l-7.586 -7.586a1 1 0 0 0 -1.414 0l-2.586 2.586a1 1 0 0 0 0 1.414l7.586 7.586a1 1 0 0 0 1.414 0"/></svg> <span data-i18n="craftingGuide">Craft</span></a>
+    <a class="aba" href="#ilhas" data-vista="ilhas"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a10 10 0 1 0 20 0"/><path d="M12 19a10 10 0 0 1 10 -10"/><path d="M2 9a10 10 0 0 1 10 10"/><path d="M12 4a9.7 9.7 0 0 1 2.99 7.5"/><path d="M9.01 11.5a9.7 9.7 0 0 1 2.99 -7.5"/></svg> <span data-i18n="islandsTab">Ilhas</span></a>
+  </nav>
+  <div class="flutuante menu-configuracoes" id="config" data-od-painel data-od-telas role="dialog" aria-label="Configurações" hidden>
+    <div class="config-cabecalho"><button class="botao botao-terciario botao-icone" type="button" data-od-voltar data-od-voltar-auto hidden aria-label="Voltar" title="Voltar"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l14 0"/><path d="M5 12l6 6"/><path d="M5 12l6 -6"/></svg></button><h2 data-od-titulo-tela data-i18n="settingsTab">Configurações</h2></div>
+    <div data-od-tela="cfg-inicio" data-od-titulo="Configurações">
+      <div class="lista-config" data-od-linha-aparencia="cfg-aparencia"></div>
+      <div class="config-grupo"><span class="rotulo" data-i18n="cfgGame">Jogo</span>
+        <div class="lista-config">
+          <div class="linha-config linha-config-empilhada"><span class="linha-texto"><span class="linha-titulo" id="r-regiao" data-i18n="cfgServer">Servidor</span></span>
+            <div class="segmentado" role="radiogroup" aria-labelledby="r-regiao"><label><input type="radio" name="regiao" value="west" checked><span data-i18n="region_west">Américas</span></label><label><input type="radio" name="regiao" value="europe"><span data-i18n="region_europe">Europa</span></label><label><input type="radio" name="regiao" value="east"><span data-i18n="region_east">Ásia</span></label></div></div>
+          <div class="linha-config linha-config-empilhada"><span class="linha-texto"><span class="linha-titulo" id="r-idioma" data-i18n="cfgLanguage">Idioma</span></span>
+            <div class="segmentado" role="radiogroup" aria-labelledby="r-idioma"><label><input type="radio" name="idioma" value="pt" checked><span>Português</span></label><label><input type="radio" name="idioma" value="en"><span>English</span></label></div></div>
+        </div>
+      </div>
+    </div>
+    <div data-od-tela="cfg-aparencia" data-od-titulo="Aparência" data-od-aparencia hidden></div>
   </div>
-</header>
+</div>
 
 <main id="conteudo" tabindex="-1">
 
 <!-- ===== Explorador de mercado ===== -->
 <section class="amt-vista" data-vista="explorador" aria-labelledby="tituloExplorador">
-  <div class="amt-explorador container-total">
+  <div class="amt-explorador amt-largo">
     <aside class="amt-filtros" aria-labelledby="tituloFiltros">
-      <h2 class="amt-filtros-titulo" id="tituloFiltros"><span class="icone" aria-hidden="true">filter_list</span> <span data-i18n="filters">Filtros</span></h2>
+      <h2 class="amt-filtros-titulo" id="tituloFiltros"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v2.172a2 2 0 0 1 -.586 1.414l-4.414 4.414v7l-6 2v-8.5l-4.48 -4.928a2 2 0 0 1 -.52 -1.345v-2.227"/></svg> <span data-i18n="filters">Filtros</span></h2>
 
       <fieldset class="amt-grupo">
         <legend class="rotulo" data-i18n="category">Categoria</legend>
         <div class="amt-caixa-opcoes" id="categoryBox">
-          <label class="opcao amt-todas"><input type="checkbox" id="catAll" checked> <span data-i18n="selectAll">Selecionar todas</span></label>
+          <label class="escolha amt-todas"><input type="checkbox" id="catAll" checked> <span data-i18n="selectAll">Selecionar todas</span></label>
         </div>
       </fieldset>
 
       <div class="amt-ajustes">
-        <label class="opcao"><input type="checkbox" class="interruptor" role="switch" id="encantados"> <span data-i18n="enchant">Incluir encantados</span></label>
-        <label class="opcao"><input type="checkbox" class="interruptor" role="switch" id="qualidades"> <span data-i18n="quality">Incluir outras qualidades</span></label>
+        <label class="escolha"><input type="checkbox" class="interruptor" role="switch" id="encantados"> <span data-i18n="enchant">Incluir encantados</span></label>
+        <label class="escolha"><input type="checkbox" class="interruptor" role="switch" id="qualidades"> <span data-i18n="quality">Incluir outras qualidades</span></label>
         <div class="amt-nats">
-          <label class="opcao"><input type="checkbox" class="interruptor" role="switch" id="usarNats" aria-describedby="natsIndicator"> <span data-i18n="natsLabel">Usar feed ao vivo NATS</span></label>
+          <label class="escolha"><input type="checkbox" class="interruptor" role="switch" id="usarNats" aria-describedby="natsIndicator"> <span data-i18n="natsLabel">Usar feed ao vivo NATS</span></label>
           <span class="etiqueta" id="natsIndicator"></span>
         </div>
       </div>
 
-      <div class="campo-grupo">
+      <div class="campo">
         <label class="rotulo" for="cidadeCompra" data-i18n="buyCity">Cidade de compra</label>
-        <select class="campo" id="cidadeCompra">
+        <select class="selecao" id="cidadeCompra">
           <option value="Caerleon">Caerleon</option><option value="Bridgewatch">Bridgewatch</option><option value="Fort Sterling">Fort Sterling</option>
           <option value="Lymhurst">Lymhurst</option><option value="Martlock" selected>Martlock</option><option value="Thetford">Thetford</option><option value="Brecilien">Brecilien</option>
         </select>
@@ -63,7 +78,7 @@
         <div class="amt-caixa-opcoes" id="sellCitiesBox"></div>
       </fieldset>
 
-      <div class="campo-grupo">
+      <div class="campo">
         <span class="rotulo" id="lblSort" data-i18n="sort">Ordenar por</span>
         <div class="segmentado" role="radiogroup" aria-labelledby="lblSort">
           <label><input type="radio" name="ordenarPor" value="profit" checked><span data-i18n="sortProfit">Lucro (prata)</span></label>
@@ -71,40 +86,40 @@
         </div>
       </div>
 
-      <button class="botao botao-primario amt-buscar" id="goBtn" type="button"><span class="icone" aria-hidden="true">search</span> <span data-i18n="searchOpps">Buscar oportunidades</span></button>
+      <button class="botao botao-primario amt-buscar" id="goBtn" type="button"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/><path d="M21 21l-6 -6"/></svg> <span data-i18n="searchOpps">Buscar oportunidades</span></button>
     </aside>
 
     <div class="amt-resultados">
-      <div class="secao-cabecalho">
+      <div class="cabecalho-secao">
         <h1 id="tituloExplorador" data-i18n="marketExplorer">Explorador de mercado</h1>
         <p data-i18n="explorerIntro">Compra numa cidade, venda nas outras: a lista mostra onde a diferença de preço é maior.</p>
       </div>
       <div class="amt-status" id="status" aria-live="polite"></div>
       <div id="results"></div>
-      <p class="pequeno texto-3 amt-nota" data-i18n="note"></p>
+      <p class="pequeno texto-2 amt-nota" data-i18n="note"></p>
     </div>
   </div>
 </section>
 
 <!-- ===== Buscar item ===== -->
-<section class="amt-vista container" data-vista="item" hidden aria-labelledby="tituloItem">
-  <div class="secao-cabecalho">
+<section class="amt-vista conteudo" data-vista="item" hidden aria-labelledby="tituloItem">
+  <div class="cabecalho-secao">
     <h1 id="tituloItem" data-i18n="itemSearch">Buscar item</h1>
     <p data-i18n="itemIntro">Preço em todas as cidades, com a hora de cada atualização, e o volume vendido.</p>
   </div>
   <div class="linha amt-busca-linha">
     <div class="amt-busca">
-      <label class="busca"><span class="icone" aria-hidden="true">search</span><input class="campo" type="search" id="searchInput" autocomplete="off" aria-controls="searchDropdown"><kbd>/</kbd></label>
+      <label class="busca"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/><path d="M21 21l-6 -6"/></svg><input class="entrada" type="search" id="searchInput" autocomplete="off" aria-controls="searchDropdown"><kbd>/</kbd></label>
       <div class="amt-sugestoes" id="searchDropdown" hidden></div>
     </div>
-    <label class="opcao"><input type="checkbox" class="interruptor" role="switch" id="searchQualities"> <span data-i18n="searchQualityLabel">Incluir outras qualidades</span></label>
+    <label class="escolha"><input type="checkbox" class="interruptor" role="switch" id="searchQualities"> <span data-i18n="searchQualityLabel">Incluir outras qualidades</span></label>
   </div>
   <div id="searchResultArea" aria-live="polite"></div>
 </section>
 
 <!-- ===== Craft ===== -->
-<section class="amt-vista container" data-vista="craft" hidden aria-labelledby="tituloCraft">
-  <div class="secao-cabecalho">
+<section class="amt-vista conteudo" data-vista="craft" hidden aria-labelledby="tituloCraft">
+  <div class="cabecalho-secao">
     <h1 id="tituloCraft" data-i18n="craftingGuide">Craft</h1>
     <p data-i18n="craftIntro">Bônus de cada cidade e as receitas de equipamento, tier por tier.</p>
   </div>
@@ -118,8 +133,8 @@
 </section>
 
 <!-- ===== Ilhas ===== -->
-<section class="amt-vista container" data-vista="ilhas" hidden aria-labelledby="tituloIlhas">
-  <div class="secao-cabecalho">
+<section class="amt-vista conteudo" data-vista="ilhas" hidden aria-labelledby="tituloIlhas">
+  <div class="cabecalho-secao">
     <h1 id="tituloIlhas" data-i18n="islandsTab">Ilhas</h1>
     <p data-i18n="islandsIntro">O que cada cidade favorece na fazenda e quanto custa comprar e evoluir uma ilha.</p>
   </div>
@@ -127,80 +142,38 @@
   <div id="farmCityArea"></div>
 
   <h2 data-i18n="islandCostTitle">Custo de compra e evolução</h2>
-  <p class="pequeno texto-3 amt-fonte" data-i18n="islandSource">Valores de referência da comunidade (albiononlinegrind.com). Podem mudar com rebalanceamentos do jogo.</p>
-  <div class="grade amt-custos" id="islandCostArea"></div>
+  <p class="pequeno texto-2 amt-fonte" data-i18n="islandSource">Valores de referência da comunidade (albiononlinegrind.com). Podem mudar com rebalanceamentos do jogo.</p>
+  <div class="grade-auto amt-custos" id="islandCostArea"></div>
 </section>
 
-<!-- ===== Configurações ===== -->
-<section class="amt-vista container" data-vista="configuracoes" hidden aria-labelledby="tituloConfig">
-  <div class="secao-cabecalho">
-    <h1 id="tituloConfig" data-i18n="settingsTab">Configurações</h1>
-    <p data-i18n="settingsIntro">Servidor, idioma e aparência. As escolhas ficam salvas neste navegador.</p>
-  </div>
-  <div class="amt-config">
-    <h2 class="lista-rotulo" data-i18n="cfgGame">Jogo</h2>
-    <div class="lista">
-      <div class="amt-config-linha"><span class="rotulo" id="r-regiao" data-i18n="cfgServer">Servidor</span>
-        <div class="segmentado" role="radiogroup" aria-labelledby="r-regiao">
-          <label><input type="radio" name="regiao" value="west" checked><span><span class="icone" aria-hidden="true">public</span> <span data-i18n="region_west">Américas</span></span></label>
-          <label><input type="radio" name="regiao" value="europe"><span><span class="icone" aria-hidden="true">public</span> <span data-i18n="region_europe">Europa</span></span></label>
-          <label><input type="radio" name="regiao" value="east"><span><span class="icone" aria-hidden="true">public</span> <span data-i18n="region_east">Ásia</span></span></label>
-        </div></div>
-      <div class="amt-config-linha"><span class="rotulo" id="r-idioma" data-i18n="cfgLanguage">Idioma</span>
-        <div class="segmentado" role="radiogroup" aria-labelledby="r-idioma">
-          <label><input type="radio" name="idioma" value="pt" checked><span>Português</span></label>
-          <label><input type="radio" name="idioma" value="en"><span>English</span></label>
-        </div></div>
-    </div>
-
-    <h2 class="lista-rotulo" data-i18n="cfgAppearance">Aparência</h2>
-    <div class="lista">
-      <div class="amt-config-linha"><span class="rotulo" id="r-tema" data-i18n="cfgTheme">Tema</span>
-        <div class="segmentado" role="radiogroup" aria-labelledby="r-tema">
-          <label><input type="radio" name="tema" value="escuro" data-pref="tema"><span><span class="icone" aria-hidden="true">dark_mode</span> <span data-i18n="themeDark">Escuro</span></span></label>
-          <label><input type="radio" name="tema" value="claro" data-pref="tema"><span><span class="icone" aria-hidden="true">light_mode</span> <span data-i18n="themeLight">Claro</span></span></label>
-          <label><input type="radio" name="tema" value="sistema" data-pref="tema"><span><span class="icone" aria-hidden="true">contrast</span> <span data-i18n="themeSystem">Sistema</span></span></label>
-        </div></div>
-      <div class="amt-config-linha"><span class="rotulo" id="r-paleta" data-i18n="cfgPalette">Paleta</span>
-        <div class="segmentado" role="radiogroup" aria-labelledby="r-paleta">
-          <label><input type="radio" name="paleta" value="sobria" data-pref="paleta"><span data-i18n="palSobria">Sóbria</span></label>
-          <label><input type="radio" name="paleta" value="mare" data-pref="paleta"><span data-i18n="palMare">Maré</span></label>
-          <label><input type="radio" name="paleta" value="ametista" data-pref="paleta"><span data-i18n="palAmetista">Ametista</span></label>
-        </div></div>
-      <div class="amt-config-linha"><span class="rotulo" id="r-dens" data-i18n="cfgDensity">Densidade</span>
-        <div class="segmentado" role="radiogroup" aria-labelledby="r-dens">
-          <label><input type="radio" name="densidade" value="compacta" data-pref="densidade"><span data-i18n="densCompact">Compacta</span></label>
-          <label><input type="radio" name="densidade" value="normal" data-pref="densidade"><span data-i18n="densNormal">Normal</span></label>
-          <label><input type="radio" name="densidade" value="arejada" data-pref="densidade"><span data-i18n="densAiry">Arejada</span></label>
-        </div></div>
-      <div class="amt-config-linha"><span class="rotulo" id="r-fonte" data-i18n="cfgFontSize">Tamanho do texto</span>
-        <div class="segmentado" role="radiogroup" aria-labelledby="r-fonte">
-          <label><input type="radio" name="fonte" value="p" data-pref="fonte"><span data-i18n="fontS">Pequeno</span></label>
-          <label><input type="radio" name="fonte" value="m" data-pref="fonte"><span data-i18n="fontM">Médio</span></label>
-          <label><input type="radio" name="fonte" value="g" data-pref="fonte"><span data-i18n="fontL">Grande</span></label>
-        </div></div>
-    </div>
-
-    <h2 class="lista-rotulo" data-i18n="cfgAccessibility">Acessibilidade</h2>
-    <ul class="lista">
-      <li><label class="lista-item"><span class="icone" aria-hidden="true">motion_photos_off</span><span class="lista-texto"><span class="lista-titulo" data-i18n="cfgMotion">Reduzir animações</span><span class="lista-descricao" data-i18n="cfgMotionDesc">Desliga transições e rolagem suave</span></span><input type="checkbox" class="interruptor" role="switch" data-pref="movimento" data-ligado="reduzido" data-desligado="sistema"></label></li>
-    </ul>
-
-    <h2 class="lista-rotulo" data-i18n="cfgData">Dados</h2>
-    <ul class="lista">
-      <li><button class="lista-item" type="button" data-restaurar-preferencias><span class="icone" aria-hidden="true">restart_alt</span><span class="lista-texto"><span class="lista-titulo" data-i18n="cfgRestore">Restaurar padrões</span><span class="lista-descricao" data-i18n="cfgRestoreDesc">Volta tema, paleta, densidade e texto ao padrão do projeto</span></span><span></span></button></li>
-    </ul>
-  </div>
-</section>
 
 </main>
 
 <script>
+/* Ícones Tabler 3.50.0 (MIT), traço, embutidos: só os que a página usa */
+const ICO = {"alert-triangle":"<path d=\"M12 9v4\"/><path d=\"M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0\"/><path d=\"M12 16h.01\"/>",
+  "antenna-bars-5":"<path d=\"M6 18l0 -3\"/><path d=\"M10 18l0 -6\"/><path d=\"M14 18l0 -9\"/><path d=\"M18 18l0 -12\"/>",
+  "antenna-bars-off":"<path d=\"M6 18v-3\"/><path d=\"M10 18v-6\"/><path d=\"M14 18v-4\"/><path d=\"M14 10v-1\"/><path d=\"M18 14v-8\"/><path d=\"M3 3l18 18\"/>",
+  "building":"<path d=\"M3 21l18 0\"/><path d=\"M9 8l1 0\"/><path d=\"M9 12l1 0\"/><path d=\"M9 16l1 0\"/><path d=\"M14 8l1 0\"/><path d=\"M14 12l1 0\"/><path d=\"M14 16l1 0\"/><path d=\"M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16\"/>",
+  "chart-dots":"<path d=\"M3 3v18h18\"/><path d=\"M7 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\"/><path d=\"M17 7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\"/><path d=\"M12 15a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\"/><path d=\"M10.16 10.62l2.34 2.88\"/><path d=\"M15.088 13.328l2.837 -4.586\"/>",
+  "circle-check":"<path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0\"/><path d=\"M9 12l2 2l4 -4\"/>",
+  "circle-x":"<path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0\"/><path d=\"M10 10l4 4m0 -4l-4 4\"/>",
+  "coin":"<path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0\"/><path d=\"M14.8 9a2 2 0 0 0 -1.8 -1h-2a2 2 0 1 0 0 4h2a2 2 0 1 1 0 4h-2a2 2 0 0 1 -1.8 -1\"/><path d=\"M12 7v10\"/>",
+  "filter-off":"<path d=\"M8 4h12v2.172a2 2 0 0 1 -.586 1.414l-3.914 3.914m-.5 3.5v4l-6 2v-8.5l-4.48 -4.928a2 2 0 0 1 -.52 -1.345v-2.227\"/><path d=\"M3 3l18 18\"/>",
+  "hand-finger":"<path d=\"M8 13v-8.5a1.5 1.5 0 0 1 3 0v7.5\"/><path d=\"M11 11.5v-2a1.5 1.5 0 1 1 3 0v2.5\"/><path d=\"M14 10.5a1.5 1.5 0 0 1 3 0v1.5\"/><path d=\"M17 11.5a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1 -6 6h-2h.208a6 6 0 0 1 -5.012 -2.7a69.74 69.74 0 0 1 -.196 -.3c-.312 -.479 -1.407 -2.388 -3.286 -5.728a1.5 1.5 0 0 1 .536 -2.022a1.867 1.867 0 0 1 2.28 .28l1.47 1.47\"/>",
+  "info-circle":"<path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0\"/><path d=\"M12 9h.01\"/><path d=\"M11 12h1v4h1\"/>",
+  "loader-2":"<path d=\"M12 3a9 9 0 1 0 9 9\"/>",
+  "search":"<path d=\"M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0\"/><path d=\"M21 21l-6 -6\"/>",
+  "search-off":"<path d=\"M5.039 5.062a7 7 0 0 0 9.91 9.89m1.584 -2.434a7 7 0 0 0 -9.038 -9.057\"/><path d=\"M3 3l18 18\"/>",
+  "trending-up":"<path d=\"M3 17l6 -6l4 4l8 -8\"/><path d=\"M14 7l7 0l0 7\"/>",
+  "world-search":"<path d=\"M21 12a9 9 0 1 0 -9 9\"/><path d=\"M3.6 9h16.8\"/><path d=\"M3.6 15h7.9\"/><path d=\"M11.5 3a17 17 0 0 0 0 18\"/><path d=\"M12.5 3a16.984 16.984 0 0 1 2.574 8.62\"/><path d=\"M15 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0\"/><path d=\"M20.2 20.2l1.8 1.8\"/>"};
+function ico(n, extra) { return '<svg class="icone' + (extra ? ' ' + extra : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (ICO[n] || '') + '</svg>'; }
+
 const CITIES = ['Caerleon', 'Bridgewatch', 'Fort Sterling', 'Lymhurst', 'Martlock', 'Thetford', 'Brecilien'];
 const SELL_ONLY_LOCATIONS = ['Black Market'];
 const CATEGORY_ORDER = ['resources','food','weapons','armor','artifacts','bagcape','journals','furniture','other'];
 const PERIODS = [1, 7, 30];
-const VISTAS = ['explorador', 'item', 'craft', 'ilhas', 'configuracoes'];
+const VISTAS = ['explorador', 'item', 'craft', 'ilhas'];
 
 const CAT_LABELS = {
   pt: { resources: 'Recursos', food: 'Comida e poções', weapons: 'Armas e ferramentas',
@@ -426,7 +399,7 @@ function esc(s) {
 function locale() { return lang === 'pt' ? 'pt-BR' : 'en-US'; }
 function fmt(n) { return Number(n).toLocaleString(locale()); }
 function fmtPct(n) { return Number(n).toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%'; }
-function icone(nome) { return '<span class="icone" aria-hidden="true">' + nome + '</span>'; }
+function icone(nome, extra) { return ico(nome, extra); }
 
 function itemIconUrl(id, quality, size) {
   return 'https://render.albiononline.com/v1/item/' + encodeURIComponent(id) + '.png?size=' + (size || 64) + '&quality=' + (quality || 1);
@@ -448,7 +421,7 @@ function formatDate(isoStr) {
 function tabelaHtml(headers, rows) {
   let html = '<div class="tabela-envolucro"><table class="tabela"><thead><tr>';
   headers.forEach(function (h) {
-    html += '<th' + (h.num ? ' class="numero"' : (h.icon ? ' class="amt-icone-celula"' : '')) + '>' + (h.label ? esc(h.label) : '<span class="so-leitor">' + t('colItem') + '</span>') + '</th>';
+    html += '<th' + (h.num ? ' class="numero"' : (h.icon ? ' class="amt-icone-celula"' : '')) + '>' + (h.label ? esc(h.label) : '<span class="sr-only">' + t('colItem') + '</span>') + '</th>';
   });
   html += '</tr></thead><tbody>';
   rows.forEach(function (r) { html += '<tr>' + r + '</tr>'; });
@@ -468,13 +441,13 @@ function esqueletoTabela(colunas, linhas) {
 
 /* Estados: linha simples, alerta (com título e o que fazer) e vazio */
 function linhaStatus(nomeIcone, texto, girando) {
-  return '<p class="amt-status-linha"><span class="icone' + (girando ? ' girando' : '') + '" aria-hidden="true">' + nomeIcone + '</span> ' + esc(texto) + '</p>';
+  return '<p class="amt-status-linha">' + ico(nomeIcone, girando ? 'girando' : '') + ' ' + esc(texto) + '</p>';
 }
 function alertaHtml(tipo, titulo, texto) {
-  const icones = { erro: 'error', aviso: 'warning', sucesso: 'check_circle', info: 'info' };
+  const icones = { erro: 'circle-x', aviso: 'alert-triangle', sucesso: 'circle-check', info: 'info-circle' };
   const papel = tipo === 'erro' ? ' role="alert"' : '';
-  return '<div class="alerta"' + (tipo !== 'info' ? ' data-tipo="' + tipo + '"' : '') + papel + '>' + icone(icones[tipo]) +
-    '<div><strong>' + esc(titulo) + '</strong><p>' + esc(texto) + '</p></div></div>';
+  return '<div class="aviso"' + (tipo !== 'info' ? ' data-tipo="' + tipo + '"' : '') + papel + '>' + icone(icones[tipo]) +
+    '<div><p class="aviso-titulo">' + esc(titulo) + '</p><p>' + esc(texto) + '</p></div></div>';
 }
 function vazioHtml(nomeIcone, titulo, texto) {
   return '<div class="vazio">' + icone(nomeIcone) + '<strong>' + esc(titulo) + '</strong><span class="pequeno">' + esc(texto) + '</span></div>';
@@ -486,10 +459,10 @@ function mostrarVista() {
   if (!VISTAS.includes(v)) v = vistaAtual || 'explorador';
   vistaAtual = v;
   document.querySelectorAll('.amt-vista').forEach(function (s) { s.hidden = s.dataset.vista !== v; });
-  document.querySelectorAll('#navPrincipal .nav-item').forEach(function (a) {
+  document.querySelectorAll('#navPrincipal .aba').forEach(function (a) {
     if (a.dataset.vista === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
-  const nomes = { explorador: 'marketExplorer', item: 'itemSearch', craft: 'craftingGuide', ilhas: 'islandsTab', configuracoes: 'settingsTab' };
+  const nomes = { explorador: 'marketExplorer', item: 'itemSearch', craft: 'craftingGuide', ilhas: 'islandsTab' };
   document.title = t(nomes[v]) + ' · Albion Market Tool';
   if (v === 'craft') renderCraftGuide();
   if (v === 'ilhas') renderIslandsGuide();
@@ -553,12 +526,12 @@ function buildSellCityCheckboxes() {
   const box = document.getElementById('sellCitiesBox');
   const buyCity = document.getElementById('cidadeCompra').value;
   const anteriores = Array.from(box.querySelectorAll('input[data-city]')).reduce(function (m, cb) { m[cb.dataset.city] = cb.checked; return m; }, {});
-  box.innerHTML = '<label class="opcao amt-todas"><input type="checkbox" id="sellAll"> <span>' + esc(t('selectAll')) + '</span></label><div class="amt-separador"></div>';
+  box.innerHTML = '<label class="escolha amt-todas"><input type="checkbox" id="sellAll"> <span>' + esc(t('selectAll')) + '</span></label><div class="amt-separador"></div>';
   CITIES.concat(SELL_ONLY_LOCATIONS).forEach(function (city) {
     if (city === buyCity) return;
     const checked = (city in anteriores) ? anteriores[city] : true;
     const row = document.createElement('label');
-    row.className = 'opcao';
+    row.className = 'escolha';
     row.innerHTML = '<input type="checkbox" data-city="' + esc(city) + '"' + (checked ? ' checked' : '') + '> <span>' + esc(city) + '</span>';
     box.appendChild(row);
   });
@@ -585,11 +558,11 @@ function buildCategoryCheckboxes(counts) {
   const previouslyChecked = Array.from(box.querySelectorAll('input[data-cat]:checked')).map(function (cb) { return cb.dataset.cat; });
   const firstRun = !box.querySelector('input[data-cat]');
 
-  box.innerHTML = '<label class="opcao amt-todas"><input type="checkbox" id="catAll" checked> <span>' + esc(t('selectAll')) + '</span></label><div class="amt-separador"></div>';
+  box.innerHTML = '<label class="escolha amt-todas"><input type="checkbox" id="catAll" checked> <span>' + esc(t('selectAll')) + '</span></label><div class="amt-separador"></div>';
   CATEGORY_ORDER.forEach(function (cat) {
     if (!counts[cat]) return;
     const row = document.createElement('label');
-    row.className = 'opcao';
+    row.className = 'escolha';
     const checked = firstRun || previouslyChecked.includes(cat);
     row.innerHTML = '<input type="checkbox" data-cat="' + cat + '"' + (checked ? ' checked' : '') + '> <span>' + esc(CAT_LABELS[lang][cat]) + '</span><span class="amt-contagem">' + fmt(counts[cat]) + '</span>';
     box.appendChild(row);
@@ -629,10 +602,10 @@ async function pollNatsStatus() {
     if (!r) { el.innerHTML = ''; el.removeAttribute('data-cor'); return; }
     if (r.connected) {
       el.dataset.cor = 'sucesso';
-      el.innerHTML = icone('sensors') + ' ' + esc(t('natsConnected', { n: fmt(r.orderCount) }));
+      el.innerHTML = icone('antenna-bars-5') + ' ' + esc(t('natsConnected', { n: fmt(r.orderCount) }));
     } else {
       el.removeAttribute('data-cor');
-      el.innerHTML = icone('sensors_off') + ' ' + esc(t('natsDisconnected'));
+      el.innerHTML = icone('antenna-bars-off') + ' ' + esc(t('natsDisconnected'));
     }
   } catch (e) {
     el.innerHTML = ''; el.removeAttribute('data-cor');
@@ -644,7 +617,7 @@ async function connectToBackend() {
   const meuId = ++conexaoId;
   const statusEl = document.getElementById('status');
   const resultsEl = document.getElementById('results');
-  statusEl.innerHTML = linhaStatus('progress_activity', t('connecting'), true);
+  statusEl.innerHTML = linhaStatus('loader-2', t('connecting'), true);
   for (let attempt = 0; attempt < 30; attempt++) {
     if (meuId !== conexaoId) return;
     try {
@@ -659,8 +632,8 @@ async function connectToBackend() {
       if (meuId !== conexaoId) return;
       lastCategoryCounts = data.counts;
       buildCategoryCheckboxes(data.counts);
-      statusEl.innerHTML = linhaStatus('check_circle', t('ready', { n: fmt(data.counts.all) }));
-      if (!lastAllOpportunities.length && !buscando) resultsEl.innerHTML = vazioHtml('travel_explore', t('readyEmptyTitle'), t('readyEmpty'));
+      statusEl.innerHTML = linhaStatus('circle-check', t('ready', { n: fmt(data.counts.all) }));
+      if (!lastAllOpportunities.length && !buscando) resultsEl.innerHTML = vazioHtml('world-search', t('readyEmptyTitle'), t('readyEmpty'));
       return;
     } catch (e) {
       statusEl.innerHTML = alertaHtml('erro', t('backendErrorTitle'), t('backendError'));
@@ -698,7 +671,7 @@ function renderTable(opps) {
 function mostrarOportunidades() {
   const modo = sortMode();
   const opps = lastAllOpportunities.slice().sort(function (a, b) { return modo === 'pct' ? b.pct - a.pct : b.profit - a.profit; }).slice(0, 80);
-  document.getElementById('status').innerHTML = linhaStatus('trending_up', t('found', { n: fmt(opps.length), city: lastFoundCity }));
+  document.getElementById('status').innerHTML = linhaStatus('trending-up', t('found', { n: fmt(opps.length), city: lastFoundCity }));
   renderTable(opps);
 }
 
@@ -707,7 +680,7 @@ function botaoBuscando(sim) {
   buscando = sim;
   btn.setAttribute('aria-disabled', sim ? 'true' : 'false');
   btn.innerHTML = sim
-    ? '<span class="icone girando" aria-hidden="true">progress_activity</span> <span>' + esc(t('searchingBtn')) + '</span>'
+    ? '' + ico('loader-2', 'girando') + ' <span>' + esc(t('searchingBtn')) + '</span>'
     : icone('search') + ' <span data-i18n="searchOpps">' + esc(t('searchOpps')) + '</span>';
 }
 
@@ -726,7 +699,7 @@ document.getElementById('goBtn').addEventListener('click', async function () {
 
   botaoBuscando(true);
   lastAllOpportunities = [];
-  statusEl.innerHTML = linhaStatus('progress_activity', t('searching'), true);
+  statusEl.innerHTML = linhaStatus('loader-2', t('searching'), true);
   resultsEl.setAttribute('aria-busy', 'true');
   resultsEl.innerHTML = esqueletoTabela(8, 8);
 
@@ -745,12 +718,12 @@ document.getElementById('goBtn').addEventListener('click', async function () {
     resultsEl.innerHTML = '';
     if (data.status === 'no_items') {
       statusEl.innerHTML = '';
-      resultsEl.innerHTML = vazioHtml('filter_alt_off', t('noneForFiltersTitle'), t('noneForFilters'));
+      resultsEl.innerHTML = vazioHtml('filter-off', t('noneForFiltersTitle'), t('noneForFilters'));
     } else if (data.status === 'no_data') {
       statusEl.innerHTML = alertaHtml('aviso', t('noDataTitle'), t('noData'));
     } else if (data.status === 'no_opportunities') {
       statusEl.innerHTML = '';
-      resultsEl.innerHTML = vazioHtml('search_off', t('noOppTitle'), t('noOpp', { n: fmt(data.dataCount || 0) }));
+      resultsEl.innerHTML = vazioHtml('search-off', t('noOppTitle'), t('noOpp', { n: fmt(data.dataCount || 0) }));
     } else if (data.status === 'ok') {
       lastAllOpportunities = data.opportunities;
       lastFoundCity = cidadeCompra;
@@ -814,7 +787,7 @@ function renderSearchDropdown(results) {
   searchDropdown.innerHTML = results.map(function (it) {
     const name = lang === 'pt' ? it.pt : it.en;
     return '<button type="button" class="amt-sugestao" data-id="' + esc(it.id) + '">' + imgItem(it.id, 1, 'amt-icone-pequeno') +
-      '<span>' + esc(name) + '</span><span class="etiqueta" data-cor="acento-2">' + tierLabel(it) + '</span></button>';
+      '<span>' + esc(name) + '</span><span class="etiqueta" data-cor="secundaria">' + tierLabel(it) + '</span></button>';
   }).join('');
   searchDropdown.hidden = false;
   searchDropdown.querySelectorAll('.amt-sugestao').forEach(function (row) {
@@ -834,8 +807,8 @@ document.getElementById('searchQualities').addEventListener('change', function (
 function itemHeaderHtml() {
   const name = lang === 'pt' ? selectedItem.pt : selectedItem.en;
   return '<div class="amt-item-cabecalho">' + imgItem(selectedItem.id, 1, 'amt-icone-grande', 217) +
-    '<div><h2>' + esc(name) + '</h2><div class="linha"><span class="etiqueta" data-cor="acento-2">' + tierLabel(selectedItem) + '</span>' +
-    '<span class="pequeno mono texto-3">' + esc(selectedItem.id) + '</span></div></div></div>';
+    '<div><h2>' + esc(name) + '</h2><div class="linha"><span class="etiqueta" data-cor="secundaria">' + tierLabel(selectedItem) + '</span>' +
+    '<span class="pequeno mono texto-2">' + esc(selectedItem.id) + '</span></div></div></div>';
 }
 
 async function renderItemSearchResult() {
@@ -853,7 +826,7 @@ async function renderItemSearchResult() {
     let priceHtml;
     const prices = (data.prices || []).filter(function (p) { return p.sell_price_min > 0 || p.buy_price_max > 0; });
     if (data.status !== 'ok' || !prices.length) {
-      priceHtml = vazioHtml('price_change', t('priceNoData'), t('priceNoDataHint'));
+      priceHtml = vazioHtml('coin', t('priceNoData'), t('priceNoDataHint'));
     } else {
       const rows = prices
         .sort(function (a, b) { return a.city.localeCompare(b.city) || a.quality - b.quality; })
@@ -917,7 +890,7 @@ async function loadHistory() {
     });
     const cities = Object.keys(byCity);
     if (cities.length === 0) {
-      historyArea.innerHTML = vazioHtml('query_stats', t('historyNoDataTitle'), t('historyNoData'));
+      historyArea.innerHTML = vazioHtml('chart-dots', t('historyNoDataTitle'), t('historyNoData'));
     } else {
       const rows = cities.sort().map(function (city) {
         const c = byCity[city];
@@ -966,7 +939,7 @@ function renderCraftBreadcrumb() {
 }
 
 function escolhaCraftHtml(atributos, iconId, nome, pressionado) {
-  return '<button type="button" class="cartao cartao-interativo amt-escolha-craft" ' + atributos + ' aria-pressed="' + (pressionado ? 'true' : 'false') + '">' +
+  return '<button type="button" class="painel painel-interativo amt-escolha-craft" ' + atributos + ' aria-pressed="' + (pressionado ? 'true' : 'false') + '">' +
     imgItem(iconId, 1, 'amt-icone-item') + '<span>' + esc(nome) + '</span></button>';
 }
 
@@ -994,7 +967,7 @@ function renderCraftPicker() {
       });
     });
     if (!document.getElementById('craftResultArea').innerHTML) {
-      document.getElementById('craftResultArea').innerHTML = '<p class="amt-status-linha">' + icone('touch_app') + ' ' + esc(t('craftPickHint')) + '</p>';
+      document.getElementById('craftResultArea').innerHTML = '<p class="amt-status-linha">' + icone('hand-finger') + ' ' + esc(t('craftPickHint')) + '</p>';
     }
     return;
   }
@@ -1022,7 +995,7 @@ function pickCraftFamily(family) {
   const defaultTier = tiers.includes(4) ? 4 : tiers[0];
 
   area.innerHTML = '<div class="amt-tier"><label class="rotulo" for="craftTierSelect">' + esc(t('craftTier')) + '</label>' +
-    '<select class="campo" id="craftTierSelect">' + tiers.map(function (tt) { return '<option value="' + tt + '"' + (tt === defaultTier ? ' selected' : '') + '>T' + tt + '</option>'; }).join('') + '</select></div>' +
+    '<select class="selecao" id="craftTierSelect">' + tiers.map(function (tt) { return '<option value="' + tt + '"' + (tt === defaultTier ? ' selected' : '') + '>T' + tt + '</option>'; }).join('') + '</select></div>' +
     '<div id="craftCardArea"></div>';
 
   document.getElementById('craftTierSelect').addEventListener('change', function () {
@@ -1033,7 +1006,7 @@ function pickCraftFamily(family) {
 
 async function loadCraftInfo(family, tier) {
   const cardArea = document.getElementById('craftCardArea');
-  cardArea.innerHTML = '<div class="cartao amt-receita" aria-hidden="true"><span class="esqueleto esqueleto-texto" style="width: 45%; height: 1.4em"></span><span class="esqueleto esqueleto-texto"></span><span class="esqueleto esqueleto-texto" style="width: 70%"></span></div>';
+  cardArea.innerHTML = '<div class="painel amt-receita" aria-hidden="true"><span class="esqueleto esqueleto-texto" style="width: 45%; height: 1.4em"></span><span class="esqueleto esqueleto-texto"></span><span class="esqueleto esqueleto-texto" style="width: 70%"></span></div>';
   try {
     const res = await fetch('/api/craft-info?family=' + encodeURIComponent(family) + '&tier=' + tier);
     const data = await res.json();
@@ -1045,10 +1018,10 @@ async function loadCraftInfo(family, tier) {
       return '<li>' + imgItem(r.id, 1, 'amt-icone-pequeno') + '<strong>' + fmt(r.qty) + '×</strong><span>' + esc(rName) + '</span></li>';
     }).join('');
     const cidade = data.city
-      ? '<span class="etiqueta" data-cor="acento">' + icone('location_city') + ' ' + esc(t('craftBonusCity', { city: data.city })) + '</span>'
+      ? '<span class="etiqueta" data-cor="primaria">' + icone('building') + ' ' + esc(t('craftBonusCity', { city: data.city })) + '</span>'
       : '<span class="etiqueta">' + esc(t('craftNoCity')) + '</span>';
 
-    cardArea.innerHTML = '<div class="cartao amt-receita">' +
+    cardArea.innerHTML = '<div class="painel amt-receita">' +
       '<div class="amt-receita-cabecalho">' + imgItem(data.itemId, 1, 'amt-icone-item') +
       '<div><h3>T' + tier + ' ' + esc(name) + '</h3>' + cidade + '</div></div>' +
       '<ul class="amt-recursos">' + resourceRows + '</ul></div>';

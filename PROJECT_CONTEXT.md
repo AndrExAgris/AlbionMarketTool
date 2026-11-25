@@ -14,15 +14,12 @@ Repositório: `https://github.com/AndrExAgris/Albion_market_tool`
 Albion_market_tool/
 ├── docker-compose.yml       # 2 serviços: backend + web (nginx)
 ├── Makefile                 # up / down / restart / clean / update / logs / status
-├── Dockerfile               # build do frontend (nginx): HTML, app.css e brasa/
+├── Dockerfile               # build do frontend (nginx): HTML, app.css e open-design/
 ├── nginx.conf               # serve o HTML e faz proxy de /api/ pro backend
 ├── web/
 │   ├── index.html           # frontend, arquivo único (HTML+JS, sem framework)
-│   ├── app.css               # classes próprias do projeto (prefixo amt-), só variáveis da Brasa
-│   └── brasa/                # base visual Brasa, copiada inteira e sem edição
-│       ├── tokens.css
-│       ├── brasa.css
-│       └── brasa.js
+│   ├── app.css               # classes próprias do projeto (prefixo amt-), só variáveis do Open Design
+│   └── open-design/          # Open Design, copiado inteiro e sem edição
 ├── README.md
 └── backend/
     ├── Dockerfile
@@ -68,10 +65,10 @@ Albion_market_tool/
 - Tabela de custo de compra/evolução de ilha (primeira ilha pessoal com desconto, ilhas seguintes, ilha de guilda): valores de referência da comunidade, podem ficar desatualizados com rebalanceamentos do jogo.
 
 ## Interface geral
-- Navegação no topo (Cabeçalho da Brasa) com 5 itens: Explorador, Buscar item, Craft, Ilhas e Configurações. Cada vista tem um endereço próprio (`#explorador`, `#item`, `#craft`, `#ilhas`, `#configuracoes`).
-- Idioma: Português (padrão) / English, escolhido em Configurações; afeta nomes de item, categorias e todos os textos da UI. Números formatados conforme o idioma.
-- Servidor: Americas / Europe / Asia, escolhido em Configurações e mostrado numa etiqueta no cabeçalho; troca a região tanto do REST quanto do NATS (o backend mantém conexão simultânea com as 3 regiões do NATS).
-- Idioma e servidor ficam salvos no navegador (`localStorage`, chave `amt:preferencias`); tema, paleta, densidade, tamanho do texto e movimento ficam com a Brasa (`brasa:preferencias`).
+- Navegação no topo (`TopoSite` do Open Design) com 4 abas: Explorador, Buscar item, Craft e Ilhas. Cada vista tem um endereço próprio (`#explorador`, `#item`, `#craft`, `#ilhas`). As configurações abrem pela engrenagem no canto superior direito.
+- Idioma: Português (padrão) / English, escolhido nas configurações (grupo Jogo); afeta nomes de item, categorias e todos os textos da UI. Números formatados conforme o idioma.
+- Servidor: Americas / Europe / Asia, escolhido nas configurações e mostrado numa etiqueta (cor secundária) no topo; troca a região tanto do REST quanto do NATS (o backend mantém conexão simultânea com as 3 regiões do NATS).
+- Idioma e servidor ficam salvos no navegador (`localStorage`, chave `amt:preferencias`); tema, cores, densidade e movimento ficam com o Open Design (`open-design`). A tela de Aparência é a padrão do Open Design e não é traduzida para o inglês.
 - Datas sempre em formato 24h, fuso UTC-3, independente do idioma escolhido.
 - Ícones de item vêm de `render.albiononline.com` (serviço público oficial de renderização de ícones do jogo).
 
@@ -90,10 +87,10 @@ Albion_market_tool/
 
 ## Design
 
-O visual segue a **Brasa**, a base visual comum dos projetos web do André (grafite, laranja como acento, serifa Literata para títulos, IBM Plex Sans para a interface, ícones Material Symbols). O antigo `style.css` (azul-marinho com destaque azul) foi removido.
+O visual segue o **Open Design**, o sistema de design comum dos projetos do André (neutros grafite, laranja como cor principal e teal como secundária, Geist na interface, ícones Tabler em SVG embutidos).
 
-- `web/brasa/tokens.css`, `web/brasa/brasa.css` e `web/brasa/brasa.js` são cópias inteiras e sem edição do sistema; para atualizar a Brasa, troque os três arquivos.
-- `web/app.css` só tem classes próprias com prefixo `amt-` e só usa variáveis da Brasa.
-- Perfil: ferramenta de dados, `data-paleta="sobria" data-densidade="compacta"`, tema escuro por padrão.
-- Peças usadas: Cabecalho com `.nav-topo`, Tabela, Campo, Busca, Escolha (interruptor, caixas, segmentado), Cartao (seletor de craft), Migalhas, Etiqueta, Alerta (erros dizem como resolver), Vazio, Carregando (esqueletos) e a tela padrão de Configuracoes.
-- Tema só muda em Configurações (sem botão de sol e lua).
+- `web/open-design/` é cópia inteira e sem edição do sistema; para atualizar, rode `scripts/atualizar-open-design.sh` na raiz do repositório.
+- `web/app.css` só tem classes próprias com prefixo `amt-` e só usa variáveis do Open Design.
+- Perfil: ferramenta de dados, `data-densidade="compacta"`, tema do sistema por padrão.
+- Peças usadas: TopoSite (barra, abas e engrenagem), Tabela, Campo, Busca, Escolha (interruptor, caixas, segmentado), Painel (seletor de craft), Migalhas, Etiqueta, Aviso (erros dizem como resolver), EstadoVazio (vazio e esqueletos) e MenuConfiguracoes.
+- Tema só muda nas configurações (sem botão de sol e lua).

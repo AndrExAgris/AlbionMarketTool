@@ -37,10 +37,7 @@ albion-market-tool/
 ├── web/
 │   ├── index.html          frontend, arquivo único (HTML+JS, sem framework)
 │   ├── app.css              classes próprias do projeto (prefixo amt-)
-│   └── brasa/               base visual Brasa, copiada sem edição
-│       ├── tokens.css
-│       ├── brasa.css
-│       └── brasa.js
+│   └── open-design/         Open Design, copiado sem edição (scripts/atualizar-open-design.sh)
 └── backend/
     ├── Dockerfile
     ├── package.json
@@ -50,9 +47,9 @@ albion-market-tool/
 
 ## Visual
 
-O frontend usa a Brasa, a base visual comum dos projetos web do André. A ordem de carga no `<head>` é `brasa/tokens.css`, `brasa/brasa.css`, `brasa/brasa.js` e depois `app.css`. Os três arquivos da Brasa não devem ser editados aqui: o que for próprio do projeto vai no `app.css`, só com as variáveis da Brasa (`--cor-*`, `--e-1` a `--e-8`, `--raio*`, `--fonte-*`).
+O frontend usa o Open Design, o sistema de design comum dos projetos do André. A ordem de carga no `<head>` é `open-design/tokens.css`, `open-design/bundle.css`, `open-design/open-design.js` e depois `app.css`. A pasta `open-design/` não deve ser editada aqui: o que for próprio do projeto vai no `app.css`, só com as variáveis do Open Design.
 
-Padrões do projeto, declarados no `<html>`: paleta Sóbria, densidade compacta, tema escuro, português. Servidor, idioma, tema, paleta, densidade e tamanho do texto mudam na tela **Configurações** e ficam salvos no navegador.
+Padrões do projeto, declarados no `<html>`: cor principal laranja, secundária teal, densidade compacta, tema do sistema, português. A engrenagem no canto superior direito abre as configurações: primeiro Aparência (tema, cores, densidade, animações), depois Jogo (servidor e idioma). Tudo fica salvo no navegador.
 
 ## Fonte dos dados
 
