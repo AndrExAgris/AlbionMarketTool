@@ -314,7 +314,7 @@ body > .app > .nav-lateral { position: sticky; top: 0; height: 100vh; }
   background: var(--a-fundo); border: var(--borda-fina) solid var(--a-cor); border-radius: var(--raio-painel);
   color: var(--texto);
 }
-/* Estilo Brasa: fundo quase neutro (cor do estado a 16% sobre a superfície), borda e ícone na cor do estado.
+/* Aviso contextual: fundo quase neutro (cor do estado a 16% sobre a superfície), borda e ícone na cor do estado.
    No claro, o título fica em texto neutro e o ícone na versão -texto (a cor cheia some sobre fundo claro). */
 .aviso > .icone { color: var(--a-cor); margin-top: 1px; }
 .aviso-titulo { margin: 0; font-weight: 600; color: var(--a-texto); }
@@ -414,7 +414,7 @@ dialog.folha-inferior[open] { animation: od-folha-subir var(--duracao-lenta) var
 .menu-configuracoes .rodape-config { padding-top: var(--e-3); border-top: var(--borda-fina) solid var(--borda); }
 
 /* ============ 9. Etiquetas ============ */
-/* Estilo Brasa: a cor do item a 20% sobre a superfície (18% no claro; aviso com mais tinta), anel fino e texto -texto. */
+/* Etiqueta: a cor do item a 20% sobre a superfície (18% no claro; aviso com mais tinta), anel fino e texto -texto. */
 .etiqueta {
   --et-cor: var(--texto-2); --et-texto: var(--texto-2); --et-mistura: var(--mistura-etiqueta);
   display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; min-height: 22px; padding: 0 8px;
