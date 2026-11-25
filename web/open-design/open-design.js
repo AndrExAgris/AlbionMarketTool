@@ -407,7 +407,18 @@
   }
   document.addEventListener('DOMContentLoaded', montarAparencia);
 
-  window.OpenDesign = { preferencias: copia, definir: definir, toast: toast, abrirDialogo: function (id) { abrirDialogo(typeof id === 'string' ? document.getElementById(id) : id); }, fecharDialogo: function (id, v) { fecharDialogo(typeof id === 'string' ? document.getElementById(id) : id, v); }, irPara: irPara, restaurar: restaurar, montarAparencia: function () { montarAparencia(); marcar(); } };
+  /* Deslizantes (1.2): o preenchimento da trilha (--valor) acompanha o valor, sem script na página. */
+  function deslizantes(raizEl) {
+    var els = (raizEl || document).querySelectorAll('input.deslizante');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i], min = +el.min || 0, max = el.max === '' ? 100 : +el.max, v = +el.value;
+      el.style.setProperty('--valor', (max > min ? (v - min) / (max - min) * 100 : 0) + '%');
+    }
+  }
+  document.addEventListener('input', function (e) { if (e.target.matches && e.target.matches('input.deslizante')) deslizantes(e.target.parentNode); });
+  document.addEventListener('DOMContentLoaded', function () { deslizantes(); });
+
+  window.OpenDesign = { preferencias: copia, definir: definir, toast: toast, abrirDialogo: function (id) { abrirDialogo(typeof id === 'string' ? document.getElementById(id) : id); }, fecharDialogo: function (id, v) { fecharDialogo(typeof id === 'string' ? document.getElementById(id) : id, v); }, irPara: irPara, restaurar: restaurar, montarAparencia: function () { montarAparencia(); marcar(); }, atualizarDeslizantes: function (raizEl) { deslizantes(raizEl); } };
   aplicar();
   document.addEventListener('DOMContentLoaded', marcar);
 })();
