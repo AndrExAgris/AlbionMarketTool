@@ -356,7 +356,7 @@
     if (!alvo.closest('[data-od-restaurar]')) return;
     var antes = copia();
     restaurar();
-    toast({ texto: 'Aparência restaurada.', acao: { rotulo: 'Desfazer', ao: function () { definir(antes); } } });
+    toast({ texto: tx().restaurada, acao: { rotulo: tx().desfazer, ao: function () { definir(antes); } } });
   });
 
   function abrir(painel, botao) {
@@ -375,7 +375,19 @@
   /* Tela de Aparência pronta (1.2): igual em todo projeto.
      <div data-od-tela="cfg-aparencia" data-od-titulo="Aparência" data-od-aparencia hidden></div>  recebe os controles;
      <div class="lista-config" data-od-linha-aparencia="cfg-aparencia"></div>  recebe a linha que abre a tela. */
-  var CORES = [['laranja', 'Laranja'], ['teal', 'Teal'], ['roxo', 'Roxo'], ['indigo', 'Índigo'], ['malva', 'Malva'], ['lima', 'Lima'], ['fucsia', 'Fúcsia'], ['oliva', 'Oliva'], ['bronze', 'Bronze'], ['grafite', 'Grafite']];
+  /* Textos da Aparência em português e inglês, pelo lang do <html> (1.2). */
+  var TEXTOS = {
+    pt: { aparencia: 'Aparência', tema: 'Tema', sistema: 'Sistema', claro: 'Claro', escuro: 'Escuro', principal: 'Cor principal',
+      secundaria: 'Cor secundária', densidade: 'Densidade', compacta: 'Compacta', equilibrada: 'Equilibrada', arejada: 'Arejada',
+      animacoes: 'Reduzir animações', restaurar: 'Restaurar aparência padrão', restaurada: 'Aparência restaurada.', desfazer: 'Desfazer',
+      cores: ['Laranja', 'Teal', 'Roxo', 'Índigo', 'Malva', 'Lima', 'Fúcsia', 'Oliva', 'Bronze', 'Grafite'] },
+    en: { aparencia: 'Appearance', tema: 'Theme', sistema: 'System', claro: 'Light', escuro: 'Dark', principal: 'Primary color',
+      secundaria: 'Secondary color', densidade: 'Density', compacta: 'Compact', equilibrada: 'Balanced', arejada: 'Spacious',
+      animacoes: 'Reduce motion', restaurar: 'Restore default appearance', restaurada: 'Appearance restored.', desfazer: 'Undo',
+      cores: ['Orange', 'Teal', 'Purple', 'Indigo', 'Mauve', 'Lime', 'Fuchsia', 'Olive', 'Bronze', 'Graphite'] }
+  };
+  function tx() { return /^en/i.test(raiz.getAttribute('lang') || '') ? TEXTOS.en : TEXTOS.pt; }
+  var CHAVES_COR = ['laranja', 'teal', 'roxo', 'indigo', 'malva', 'lima', 'fucsia', 'oliva', 'bronze', 'grafite'];
   function svg(d, cls) { return '<svg class="icone' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>'; }
   var MARCA = '<path d="M5 12l5 5l10 -10"/>';
   function segmentado(rotulo, chave, ops) {
@@ -384,24 +396,26 @@
   }
   function amostras(rotulo, chave) {
     return '<div class="config-grupo"><span class="rotulo">' + rotulo + '</span><div class="amostras-cor" role="group" aria-label="' + rotulo + '">' +
-      CORES.map(function (c) { return '<button type="button" class="amostra-cor" data-od-definir="' + chave + '=' + c[0] + '" style="--cor:var(--' + c[0] + ');--sobre:var(--' + c[0] + '-sobre)" aria-label="' + c[1] + '" title="' + c[1] + '">' + svg(MARCA, 'icone-p') + '</button>'; }).join('') + '</div></div>';
+      CHAVES_COR.map(function (k, i) { var c = [k, tx().cores[i]]; return '<button type="button" class="amostra-cor" data-od-definir="' + chave + '=' + c[0] + '" style="--cor:var(--' + c[0] + ');--sobre:var(--' + c[0] + '-sobre)" aria-label="' + c[1] + '" title="' + c[1] + '">' + svg(MARCA, 'icone-p') + '</button>'; }).join('') + '</div></div>';
   }
-  function montarAparencia() {
+  function montarAparencia(refazer) {
     var telas = document.querySelectorAll('[data-od-aparencia]');
     for (var i = 0; i < telas.length; i++) {
-      if (telas[i].children.length) continue;
-      telas[i].innerHTML = segmentado('Tema', 'tema', [['sistema', 'Sistema'], ['claro', 'Claro'], ['escuro', 'Escuro']]) +
-        amostras('Cor principal', 'primaria') + amostras('Cor secundária', 'secundaria') +
-        segmentado('Densidade', 'densidade', [['compacta', 'Compacta'], ['equilibrada', 'Equilibrada'], ['arejada', 'Arejada']]) +
-        '<label class="escolha" style="justify-content:space-between;width:100%"><span>Reduzir animações</span><input class="interruptor" type="checkbox" role="switch" data-od-definir="movimento=reduzido"></label>' +
-        '<div class="rodape-config"><button class="botao botao-terciario" type="button" data-od-restaurar>' + svg('<path d="M3.06 13a9 9 0 1 0 .49 -4.087"/><path d="M3 4.001v5h5"/><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/>') + '<span>Restaurar aparência padrão</span></button></div>';
+      if (telas[i].children.length && !refazer) continue;
+      var T = tx();
+      telas[i].setAttribute('data-od-titulo', T.aparencia);
+      telas[i].innerHTML = segmentado(T.tema, 'tema', [['sistema', T.sistema], ['claro', T.claro], ['escuro', T.escuro]]) +
+        amostras(T.principal, 'primaria') + amostras(T.secundaria, 'secundaria') +
+        segmentado(T.densidade, 'densidade', [['compacta', T.compacta], ['equilibrada', T.equilibrada], ['arejada', T.arejada]]) +
+        '<label class="escolha" style="justify-content:space-between;width:100%"><span>' + T.animacoes + '</span><input class="interruptor" type="checkbox" role="switch" data-od-definir="movimento=reduzido"></label>' +
+        '<div class="rodape-config"><button class="botao botao-terciario" type="button" data-od-restaurar>' + svg('<path d="M3.06 13a9 9 0 1 0 .49 -4.087"/><path d="M3 4.001v5h5"/><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/>') + '<span>' + T.restaurar + '</span></button></div>';
     }
     var linhas = document.querySelectorAll('[data-od-linha-aparencia]');
     for (var j = 0; j < linhas.length; j++) {
-      if (linhas[j].children.length) continue;
+      if (linhas[j].children.length && !refazer) continue;
       linhas[j].innerHTML = '<button class="linha-config" type="button" data-od-ir="' + linhas[j].getAttribute('data-od-linha-aparencia') + '">' +
         svg('<path d="M12 21a9 9 0 0 1 0 -18c4.97 0 9 3.582 9 8c0 1.06 -.474 2.078 -1.318 2.828c-.844 .75 -1.989 1.172 -3.182 1.172h-2.5a2 2 0 0 0 -1 3.75a1.3 1.3 0 0 1 -1 2.25"/><path d="M7.5 10.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M11.5 7.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M15.5 10.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/>') +
-        '<span class="linha-texto"><span class="linha-titulo">Aparência</span><span class="linha-descricao"><span data-od-valor="tema">Sistema</span>, <span data-od-valor="primaria">Laranja</span>, <span data-od-valor="densidade">Equilibrada</span></span></span>' +
+        '<span class="linha-texto"><span class="linha-titulo">' + tx().aparencia + '</span><span class="linha-descricao"><span data-od-valor="tema">Sistema</span>, <span data-od-valor="primaria">Laranja</span>, <span data-od-valor="densidade">Equilibrada</span></span></span>' +
         svg('<path d="M9 6l6 6l-6 6"/>', 'linha-seta') + '</button>';
     }
   }
@@ -418,7 +432,7 @@
   document.addEventListener('input', function (e) { if (e.target.matches && e.target.matches('input.deslizante')) deslizantes(e.target.parentNode); });
   document.addEventListener('DOMContentLoaded', function () { deslizantes(); });
 
-  window.OpenDesign = { preferencias: copia, definir: definir, toast: toast, abrirDialogo: function (id) { abrirDialogo(typeof id === 'string' ? document.getElementById(id) : id); }, fecharDialogo: function (id, v) { fecharDialogo(typeof id === 'string' ? document.getElementById(id) : id, v); }, irPara: irPara, restaurar: restaurar, montarAparencia: function () { montarAparencia(); marcar(); }, atualizarDeslizantes: function (raizEl) { deslizantes(raizEl); } };
+  window.OpenDesign = { preferencias: copia, definir: definir, toast: toast, abrirDialogo: function (id) { abrirDialogo(typeof id === 'string' ? document.getElementById(id) : id); }, fecharDialogo: function (id, v) { fecharDialogo(typeof id === 'string' ? document.getElementById(id) : id, v); }, irPara: irPara, restaurar: restaurar, montarAparencia: function (refazer) { montarAparencia(refazer); marcar(); }, atualizarDeslizantes: function (raizEl) { deslizantes(raizEl); } };
   aplicar();
   document.addEventListener('DOMContentLoaded', marcar);
 })();
