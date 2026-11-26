@@ -430,9 +430,23 @@
     }
   }
   document.addEventListener('input', function (e) { if (e.target.matches && e.target.matches('input.deslizante')) deslizantes(e.target.parentNode); });
+  /* Deslizante duplo: pinta o intervalo e impede que o início passe do fim. */
+  function duplos(raizEl, mexido) {
+    var cs = (raizEl || document).querySelectorAll('.deslizante-duplo');
+    for (var i = 0; i < cs.length; i++) {
+      var ins = cs[i].querySelectorAll('input[type="range"]'); if (ins.length < 2) continue;
+      var a = ins[0], b = ins[1], min = +a.min || 0, max = a.max === '' ? 100 : +a.max;
+      if (+a.value > +b.value) { if (mexido === a) a.value = b.value; else b.value = a.value; }
+      var pct = function (v) { return (max > min ? (v - min) / (max - min) * 100 : 0) + '%'; };
+      cs[i].style.setProperty('--de', pct(+a.value)); cs[i].style.setProperty('--ate', pct(+b.value));
+      a.style.zIndex = +a.value >= max - (+a.step || 1) ? 2 : 1;   // no fim, o ponto inicial fica por cima
+    }
+  }
+  document.addEventListener('input', function (e) { var c = e.target.closest && e.target.closest('.deslizante-duplo'); if (c) duplos(c.parentNode, e.target); }, true);
+  document.addEventListener('DOMContentLoaded', function () { duplos(); });
   document.addEventListener('DOMContentLoaded', function () { deslizantes(); });
 
-  window.OpenDesign = { preferencias: copia, definir: definir, toast: toast, abrirDialogo: function (id) { abrirDialogo(typeof id === 'string' ? document.getElementById(id) : id); }, fecharDialogo: function (id, v) { fecharDialogo(typeof id === 'string' ? document.getElementById(id) : id, v); }, irPara: irPara, restaurar: restaurar, montarAparencia: function (refazer) { montarAparencia(refazer); marcar(); }, atualizarDeslizantes: function (raizEl) { deslizantes(raizEl); } };
+  window.OpenDesign = { preferencias: copia, definir: definir, toast: toast, abrirDialogo: function (id) { abrirDialogo(typeof id === 'string' ? document.getElementById(id) : id); }, fecharDialogo: function (id, v) { fecharDialogo(typeof id === 'string' ? document.getElementById(id) : id, v); }, irPara: irPara, restaurar: restaurar, montarAparencia: function (refazer) { montarAparencia(refazer); marcar(); }, atualizarDeslizantes: function (raizEl) { deslizantes(raizEl); duplos(raizEl); } };
   aplicar();
   document.addEventListener('DOMContentLoaded', marcar);
 })();

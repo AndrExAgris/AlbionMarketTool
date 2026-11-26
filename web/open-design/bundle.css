@@ -841,3 +841,19 @@ meter.progresso::-webkit-meter-even-less-good-value { background: var(--erro); b
 meter.progresso:-moz-meter-optimum::-moz-meter-bar { background: var(--sucesso); }
 meter.progresso:-moz-meter-sub-optimum::-moz-meter-bar { background: var(--aviso); }
 meter.progresso:-moz-meter-sub-sub-optimum::-moz-meter-bar { background: var(--erro); }
+
+/* ============ 29. Deslizante duplo (1.2) ============ */
+/* Intervalo com dois pontos (início e fim): <div class="deslizante-duplo"> com dois <input type="range">.
+   O script mantém --de e --ate (em %) para pintar o trecho entre os pontos e impede que eles se cruzem. */
+.deslizante-duplo { --de: 0%; --ate: 100%; position: relative; height: 20px; }
+.deslizante-duplo::before { content: ""; position: absolute; left: 8px; right: 8px; top: 8px; height: 4px; border-radius: 2px;
+  background: linear-gradient(to right, var(--borda-controle) var(--de), var(--primaria) var(--de), var(--primaria) var(--ate), var(--borda-controle) var(--ate)); }
+.deslizante-duplo input { position: absolute; inset: 0; width: 100%; height: 20px; margin: 0; appearance: none; background: transparent; pointer-events: none; }
+.deslizante-duplo input::-webkit-slider-runnable-track { height: 4px; background: transparent; }
+.deslizante-duplo input::-moz-range-track { height: 4px; background: transparent; }
+.deslizante-duplo input::-webkit-slider-thumb { appearance: none; pointer-events: auto; cursor: pointer; width: 16px; height: 16px; margin-top: -6px; border-radius: var(--raio-total); background: var(--superficie-elevada); border: 2px solid var(--primaria); box-shadow: var(--sombra-relevo); }
+.deslizante-duplo input::-moz-range-thumb { pointer-events: auto; cursor: pointer; width: 12px; height: 12px; border-radius: var(--raio-total); background: var(--superficie-elevada); border: 2px solid var(--primaria); }
+[data-theme="claro"] .deslizante-duplo input::-webkit-slider-thumb { border-color: var(--primaria-texto); }
+[data-theme="claro"] .deslizante-duplo input::-moz-range-thumb { border-color: var(--primaria-texto); }
+.deslizante-duplo input:focus-visible { outline: none; }
+.deslizante-duplo input:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 var(--anel-foco) color-mix(in oklch, var(--foco) 55%, transparent); }
