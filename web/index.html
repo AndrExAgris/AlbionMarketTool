@@ -487,6 +487,10 @@ document.addEventListener('keydown', function (e) {
 /* ---------- Idioma ---------- */
 function applyLanguage() {
   document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en';
+  /* A tela de Aparência do Open Design segue o idioma do <html> */
+  const telaInicio = document.querySelector('[data-od-tela="cfg-inicio"]');
+  if (telaInicio) telaInicio.setAttribute('data-od-titulo', t('settingsTab'));
+  if (window.OpenDesign && OpenDesign.montarAparencia) OpenDesign.montarAparencia(true);
   document.querySelectorAll('[data-i18n]').forEach(function (el) { el.textContent = t(el.dataset.i18n); });
   const searchInput = document.getElementById('searchInput');
   searchInput.placeholder = t('searchPlaceholder');
