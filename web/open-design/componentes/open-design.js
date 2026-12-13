@@ -1,40 +1,48 @@
-/* Open Design: preferências do usuário (tema, cores, densidade, animações) e menus.
-   Carregue no <head>, sem defer, depois de tokens.css e bundle.css: aplica o tema antes de a página aparecer.
-   O projeto declara os padrões no <html> (data-tema, data-primaria, data-secundaria, data-densidade);
-   o que o usuário escolher nas configurações fica guardado e vence o padrão. */
+/* Open Design: preferências de aparência, painéis, diálogos, subtelas e toasts.
+   Carregue no <head>, sem defer, depois de tokens/tokens.css e componentes/open-design.css: aplica a aparência antes de a página aparecer.
+   O projeto declara os padrões no <html> (data-familia, data-densidade); o que o usuário escolher fica guardado e vence o padrão.
+   Preferências e atributos que elas escrevem no <html>:
+     familia      orange, teal, violet...                    data-familia      (cor de destaque)
+     superficie   padrao | oled                              data-superficie   (fundo preto)
+     toque        afunda | fixo                              data-od-toque     (profundidade ao toque)
+     movimento    completo | reduzido | nenhum               data-movimento    (sem escolha, segue o sistema)
+     densidade    compacta | equilibrada | arejada           data-densidade
+     recolhido    sim | nao                                  menu lateral recolhido */
 (function () {
   var raiz = document.documentElement;
   var CHAVE = raiz.getAttribute('data-od-chave') || 'open-design';
+  var reduzir = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   var padrao = {
-    tema: raiz.getAttribute('data-tema') || raiz.getAttribute('data-theme') || 'sistema',
-    primaria: raiz.getAttribute('data-primaria') || 'laranja',
-    secundaria: raiz.getAttribute('data-secundaria') || 'teal',
+    familia: raiz.getAttribute('data-familia') || 'orange',
+    superficie: raiz.getAttribute('data-superficie') || 'padrao',
+    toque: raiz.getAttribute('data-od-toque') || 'afunda',
+    movimento: '',
     densidade: raiz.getAttribute('data-densidade') || 'equilibrada',
-    movimento: 'normal',
     recolhido: 'nao'
   };
   var guardado = {};
   try { guardado = JSON.parse(localStorage.getItem(CHAVE) || '{}') || {}; } catch (e) {}
   var pref = {};
   for (var k in padrao) pref[k] = guardado[k] || padrao[k];
-  var claro = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
 
-  function temaReal() { return pref.tema === 'sistema' ? (claro && claro.matches ? 'claro' : 'escuro') : pref.tema; }
+  /* Sem escolha guardada, as animações seguem o sistema: reduzidas se ele pedir, completas se não. */
+  function movimentoReal() { return pref.movimento || (reduzir && reduzir.matches ? 'reduzido' : 'completo'); }
+  function valor(chave) { return chave === 'movimento' ? movimentoReal() : pref[chave]; }
 
   function marcar() {
     var itens = document.querySelectorAll('[data-od-definir]');
     for (var i = 0; i < itens.length; i++) {
       var par = itens[i].getAttribute('data-od-definir').split('=');
-      var ativo = pref[par[0]] === par[1];
+      var ativo = valor(par[0]) === par[1];
       if (itens[i].type === 'checkbox') itens[i].checked = ativo;
       else if (itens[i].hasAttribute('aria-checked')) itens[i].setAttribute('aria-checked', ativo ? 'true' : 'false');
       else itens[i].setAttribute('aria-pressed', ativo ? 'true' : 'false');
     }
-    /* data-od-valor="tema": mostra o nome da opção atual (o título da linha ou o texto do botão que a define). */
+    /* data-od-valor="familia": mostra o nome da opção atual (o rótulo, o título da linha ou o texto do botão que a define). */
     var valores = document.querySelectorAll('[data-od-valor]');
     for (var v = 0; v < valores.length; v++) {
       var chave = valores[v].getAttribute('data-od-valor');
-      var opcao = document.querySelector('[data-od-definir="' + chave + '=' + pref[chave] + '"]');
+      var opcao = document.querySelector('[data-od-definir="' + chave + '=' + valor(chave) + '"]:not([type="checkbox"])');
       if (opcao) { var tt = opcao.querySelector('.linha-titulo') || opcao; valores[v].textContent = opcao.getAttribute('aria-label') || tt.textContent.trim(); }
     }
     var navs = document.querySelectorAll('.nav-lateral[data-od-recolhivel]');
@@ -42,16 +50,16 @@
   }
 
   function aplicar() {
-    raiz.setAttribute('data-theme', temaReal());
-    raiz.setAttribute('data-primaria', pref.primaria);
-    raiz.setAttribute('data-secundaria', pref.secundaria);
+    raiz.setAttribute('data-familia', pref.familia);
+    raiz.setAttribute('data-superficie', pref.superficie);
+    raiz.setAttribute('data-od-toque', pref.toque);
+    raiz.setAttribute('data-movimento', movimentoReal());
     raiz.setAttribute('data-densidade', pref.densidade);
-    raiz.setAttribute('data-movimento', pref.movimento);
     if (document.body) marcar();
     try { document.dispatchEvent(new CustomEvent('open-design:preferencias', { detail: copia() })); } catch (e) {}
   }
 
-  function copia() { var c = {}; for (var k in pref) c[k] = pref[k]; c.temaAplicado = temaReal(); return c; }
+  function copia() { var c = {}; for (var k in pref) c[k] = pref[k]; c.movimentoAplicado = movimentoReal(); return c; }
 
   function definir(novas) {
     for (var k in novas) if (k in padrao) pref[k] = String(novas[k]);
@@ -66,13 +74,14 @@
     aplicar();
   }
 
-  if (claro) {
-    var mudou = function () { if (pref.tema === 'sistema') aplicar(); };
-    if (claro.addEventListener) claro.addEventListener('change', mudou); else if (claro.addListener) claro.addListener(mudou);
+  if (reduzir) {
+    var mudou = function () { if (!pref.movimento) aplicar(); };
+    if (reduzir.addEventListener) reduzir.addEventListener('change', mudou); else if (reduzir.addListener) reduzir.addListener(mudou);
   }
 
-  /* Ligações declarativas:
-     data-od-definir="tema=claro"            botão (ou caixa) que grava uma preferência
+/* Ligações declarativas:
+     data-od-definir="familia=teal"          botão que grava uma preferência; numa caixa ou interruptor, o valor de ligado
+     data-od-desligado="fixo"                 o valor que a caixa grava ao ser desmarcada (sem ele, o padrão)
      data-od-alternar="id-do-painel"          abre e fecha um painel (menu de configurações, gaveta)
      data-od-recolher                         recolhe o menu lateral marcado com data-od-recolhivel
      data-od-menu                             abre e fecha o menu lateral como gaveta no celular
@@ -104,7 +113,7 @@
     var t = e.target;
     if (t.matches && t.matches('input[type="checkbox"][data-od-definir]')) {
       var par = t.getAttribute('data-od-definir').split('=');
-      var o = {}; o[par[0]] = t.checked ? par[1] : padrao[par[0]]; definir(o);
+      var o = {}; o[par[0]] = t.checked ? par[1] : (t.getAttribute('data-od-desligado') || padrao[par[0]]); definir(o);
     }
   });
   document.addEventListener('keydown', function (e) {
@@ -372,56 +381,66 @@
     if (painel._odBotao) { painel._odBotao.setAttribute('aria-expanded', 'false'); if (devolverFoco) painel._odBotao.focus(); }
   }
 
-  /* Tela de Aparência pronta (1.2): igual em todo projeto.
-     <div data-od-tela="cfg-aparencia" data-od-titulo="Aparência" data-od-aparencia hidden></div>  recebe os controles;
-     <div class="lista-config" data-od-linha-aparencia="cfg-aparencia"></div>  recebe a linha que abre a tela. */
-  /* Textos da Aparência em português e inglês, pelo lang do <html> (1.2). */
+  /* Aparência pronta, igual em todo projeto (seção 13 da especificação):
+     <div data-od-aparencia></div>                                   recebe os controles (num menu de configurações, numa subtela ou numa página);
+     <div class="lista-config" data-od-linha-aparencia="id-da-tela"></div>  recebe a linha que abre a subtela da Aparência. */
+  var FAMILIAS = ['orange', 'teal', 'violet', 'plum', 'emerald', 'fern', 'copper', 'gold', 'steel', 'graphite', 'wine', 'abyssal'];
+  /* Textos da Aparência em português e inglês, pelo lang do <html>. Página que troca de idioma chama OpenDesign.montarAparencia(true). */
   var TEXTOS = {
-    pt: { aparencia: 'Aparência', tema: 'Tema', sistema: 'Sistema', claro: 'Claro', escuro: 'Escuro', principal: 'Cor principal',
-      secundaria: 'Cor secundária', densidade: 'Densidade', compacta: 'Compacta', equilibrada: 'Equilibrada', arejada: 'Arejada',
-      animacoes: 'Reduzir animações', restaurar: 'Restaurar aparência padrão', restaurada: 'Aparência restaurada.', desfazer: 'Desfazer',
-      cores: ['Laranja', 'Teal', 'Roxo', 'Índigo', 'Malva', 'Lima', 'Fúcsia', 'Oliva', 'Bronze', 'Grafite'] },
-    en: { aparencia: 'Appearance', tema: 'Theme', sistema: 'System', claro: 'Light', escuro: 'Dark', principal: 'Primary color',
-      secundaria: 'Secondary color', densidade: 'Density', compacta: 'Compact', equilibrada: 'Balanced', arejada: 'Spacious',
-      animacoes: 'Reduce motion', restaurar: 'Restore default appearance', restaurada: 'Appearance restored.', desfazer: 'Undo',
-      cores: ['Orange', 'Teal', 'Purple', 'Indigo', 'Mauve', 'Lime', 'Fuchsia', 'Olive', 'Bronze', 'Graphite'] }
+    pt: { familias: ['Laranja', 'Verde-petróleo', 'Violeta', 'Ameixa', 'Esmeralda', 'Samambaia', 'Cobre', 'Dourado', 'Aço', 'Grafite', 'Vinho', 'Azul abissal'],
+      destaque: 'Cor de destaque', oled: 'Modo OLED', oledDescricao: 'Fundo preto puro, que economiza bateria em telas OLED',
+      toque: 'Profundidade ao toque', toqueDescricao: 'Botões e cartões afundam de leve ao serem pressionados',
+      animacoes: 'Animações', nenhum: 'Sem animação', reduzido: 'Reduzidas', completo: 'Completas',
+      densidade: 'Densidade', compacta: 'Compacta', equilibrada: 'Padrão', arejada: 'Confortável',
+      restaurar: 'Restaurar o padrão', restaurada: 'Aparência restaurada.', desfazer: 'Desfazer', aparencia: 'Aparência', resumoDensidade: 'densidade' },
+    en: { familias: ['Orange', 'Teal', 'Violet', 'Plum', 'Emerald', 'Fern', 'Copper', 'Gold', 'Steel', 'Graphite', 'Wine', 'Abyssal blue'],
+      destaque: 'Accent color', oled: 'OLED mode', oledDescricao: 'Pure black background, which saves battery on OLED screens',
+      toque: 'Press depth', toqueDescricao: 'Buttons and cards sink slightly when pressed',
+      animacoes: 'Animations', nenhum: 'No animation', reduzido: 'Reduced', completo: 'Full',
+      densidade: 'Density', compacta: 'Compact', equilibrada: 'Default', arejada: 'Comfortable',
+      restaurar: 'Restore defaults', restaurada: 'Appearance restored.', desfazer: 'Undo', aparencia: 'Appearance', resumoDensidade: 'density' }
   };
   function tx() { return /^en/i.test(raiz.getAttribute('lang') || '') ? TEXTOS.en : TEXTOS.pt; }
-  var CHAVES_COR = ['laranja', 'teal', 'roxo', 'indigo', 'malva', 'lima', 'fucsia', 'oliva', 'bronze', 'grafite'];
-  function svg(d, cls) { return '<svg class="icone' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>'; }
+  function svg(d, cls) { return '<svg class="icone' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
   var MARCA = '<path d="M5 12l5 5l10 -10"/>';
   function segmentado(rotulo, chave, ops) {
     return '<div class="config-grupo"><span class="rotulo">' + rotulo + '</span><div class="segmentado" role="group" aria-label="' + rotulo + '">' +
       ops.map(function (o) { return '<button type="button" data-od-definir="' + chave + '=' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div></div>';
   }
-  function amostras(rotulo, chave) {
-    return '<div class="config-grupo"><span class="rotulo">' + rotulo + '</span><div class="amostras-cor" role="group" aria-label="' + rotulo + '">' +
-      CHAVES_COR.map(function (k, i) { var c = [k, tx().cores[i]]; return '<button type="button" class="amostra-cor" data-od-definir="' + chave + '=' + c[0] + '" style="--cor:var(--' + c[0] + ');--sobre:var(--' + c[0] + '-sobre)" aria-label="' + c[1] + '" title="' + c[1] + '">' + svg(MARCA, 'icone-p') + '</button>'; }).join('') + '</div></div>';
+  function interruptor(titulo, descricao, chave, ligado, desligado) {
+    return '<label class="linha-config"><span class="linha-texto"><span class="linha-titulo">' + titulo + '</span><span class="linha-descricao">' + descricao + '</span></span>' +
+      '<input class="interruptor" type="checkbox" role="switch" data-od-definir="' + chave + '=' + ligado + '" data-od-desligado="' + desligado + '"></label>';
   }
+  /* refazer: monta de novo mesmo onde já há controles (depois de trocar o lang do <html>). */
   function montarAparencia(refazer) {
+    var x = tx();
     var telas = document.querySelectorAll('[data-od-aparencia]');
     for (var i = 0; i < telas.length; i++) {
-      if (telas[i].children.length && !refazer) continue;
-      var T = tx();
-      telas[i].setAttribute('data-od-titulo', T.aparencia);
-      telas[i].innerHTML = segmentado(T.tema, 'tema', [['sistema', T.sistema], ['claro', T.claro], ['escuro', T.escuro]]) +
-        amostras(T.principal, 'primaria') + amostras(T.secundaria, 'secundaria') +
-        segmentado(T.densidade, 'densidade', [['compacta', T.compacta], ['equilibrada', T.equilibrada], ['arejada', T.arejada]]) +
-        '<label class="escolha" style="justify-content:space-between;width:100%"><span>' + T.animacoes + '</span><input class="interruptor" type="checkbox" role="switch" data-od-definir="movimento=reduzido"></label>' +
-        '<div class="rodape-config"><button class="botao botao-terciario" type="button" data-od-restaurar>' + svg('<path d="M3.06 13a9 9 0 1 0 .49 -4.087"/><path d="M3 4.001v5h5"/><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/>') + '<span>' + T.restaurar + '</span></button></div>';
+      if (telas[i].children.length && refazer !== true) continue;
+      telas[i].innerHTML =
+        '<div class="config-grupo"><span class="rotulo">' + x.destaque + ': <span data-od-valor="familia">' + x.familias[0] + '</span></span><div class="amostras-cor" role="group" aria-label="' + x.destaque + '">' +
+        FAMILIAS.map(function (f, k) { var nome = x.familias[k]; return '<button type="button" class="amostra-cor" data-od-definir="familia=' + f + '" style="--cor:var(--primitive-color-' + f + '-action);--sobre:var(--primitive-color-' + f + '-on-action)" aria-label="' + nome + '" title="' + nome + '">' + svg(MARCA, 'icone-p') + '</button>'; }).join('') + '</div></div>' +
+        '<div class="lista-config">' +
+        interruptor(x.oled, x.oledDescricao, 'superficie', 'oled', 'padrao') +
+        interruptor(x.toque, x.toqueDescricao, 'toque', 'afunda', 'fixo') +
+        '</div>' +
+        segmentado(x.animacoes, 'movimento', [['nenhum', x.nenhum], ['reduzido', x.reduzido], ['completo', x.completo]]) +
+        segmentado(x.densidade, 'densidade', [['compacta', x.compacta], ['equilibrada', x.equilibrada], ['arejada', x.arejada]]) +
+        '<div class="rodape-config"><button class="botao botao-terciario" type="button" data-od-restaurar>' + svg('<path d="M3.06 13a9 9 0 1 0 .49 -4.087"/><path d="M3 4.001v5h5"/>') + '<span>' + x.restaurar + '</span></button></div>';
     }
     var linhas = document.querySelectorAll('[data-od-linha-aparencia]');
     for (var j = 0; j < linhas.length; j++) {
-      if (linhas[j].children.length && !refazer) continue;
+      if (linhas[j].children.length && refazer !== true) continue;
       linhas[j].innerHTML = '<button class="linha-config" type="button" data-od-ir="' + linhas[j].getAttribute('data-od-linha-aparencia') + '">' +
         svg('<path d="M12 21a9 9 0 0 1 0 -18c4.97 0 9 3.582 9 8c0 1.06 -.474 2.078 -1.318 2.828c-.844 .75 -1.989 1.172 -3.182 1.172h-2.5a2 2 0 0 0 -1 3.75a1.3 1.3 0 0 1 -1 2.25"/><path d="M7.5 10.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M11.5 7.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M15.5 10.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/>') +
-        '<span class="linha-texto"><span class="linha-titulo">' + tx().aparencia + '</span><span class="linha-descricao"><span data-od-valor="tema">Sistema</span>, <span data-od-valor="primaria">Laranja</span>, <span data-od-valor="densidade">Equilibrada</span></span></span>' +
+        '<span class="linha-texto"><span class="linha-titulo">' + x.aparencia + '</span><span class="linha-descricao"><span data-od-valor="familia">' + x.familias[0] + '</span>, ' + x.resumoDensidade + ' <span data-od-valor="densidade">' + x.equilibrada + '</span></span></span>' +
         svg('<path d="M9 6l6 6l-6 6"/>', 'linha-seta') + '</button>';
     }
+    marcar();
   }
-  document.addEventListener('DOMContentLoaded', montarAparencia);
+  document.addEventListener('DOMContentLoaded', function () { montarAparencia(false); });
 
-  /* Deslizantes (1.2): o preenchimento da trilha (--valor) acompanha o valor, sem script na página. */
+  /* Deslizantes: o preenchimento da trilha (--valor) acompanha o valor, sem script na página. */
   function deslizantes(raizEl) {
     var els = (raizEl || document).querySelectorAll('input.deslizante');
     for (var i = 0; i < els.length; i++) {
@@ -446,7 +465,26 @@
   document.addEventListener('DOMContentLoaded', function () { duplos(); });
   document.addEventListener('DOMContentLoaded', function () { deslizantes(); });
 
-  window.OpenDesign = { preferencias: copia, definir: definir, toast: toast, abrirDialogo: function (id) { abrirDialogo(typeof id === 'string' ? document.getElementById(id) : id); }, fecharDialogo: function (id, v) { fecharDialogo(typeof id === 'string' ? document.getElementById(id) : id, v); }, irPara: irPara, restaurar: restaurar, montarAparencia: function (refazer) { montarAparencia(refazer); marcar(); }, atualizarDeslizantes: function (raizEl) { deslizantes(raizEl); duplos(raizEl); } };
+  /* Texto sobre uma cor qualquer: tinta escura sobre fundo claro (luminância acima de 0,40), clara sobre escuro.
+     Aceita #rgb, #rrggbb, rgb() e nomes de variável (--primitive-color-violet-action). Devolve 'escura' ou 'clara'. */
+  function tintaSobre(cor) {
+    if (/^--/.test(cor)) cor = getComputedStyle(raiz).getPropertyValue(cor).trim();
+    var m = /^#([\da-f]{3}|[\da-f]{6})/i.exec(cor), r, g, b;
+    if (m) { var h = m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1]; r = parseInt(h.slice(0, 2), 16); g = parseInt(h.slice(2, 4), 16); b = parseInt(h.slice(4, 6), 16); }
+    else { var n = (cor.match(/[\d.]+/g) || [0, 0, 0]).map(Number); r = n[0]; g = n[1]; b = n[2]; }
+    function c(v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+    return 0.2126 * c(r) + 0.7152 * c(g) + 0.0722 * c(b) > 0.40 ? 'escura' : 'clara';
+  }
+
+  /* Vibração: toque, peca, erro, vitoria, derrota. Obedece a <html data-od-vibrar="nao">.
+     No app nativo (Capacitor), o projeto troca por Haptics; aqui é navigator.vibrate. */
+  var VIBRAR = { toque: 8, peca: 15, erro: [40, 40, 40], vitoria: [30, 60, 30, 60, 60], derrota: [80] };
+  function vibrar(evento) {
+    if (raiz.getAttribute('data-od-vibrar') === 'nao') return;
+    try { if (navigator.vibrate) navigator.vibrate(typeof evento === 'string' ? (VIBRAR[evento] || 15) : evento); } catch (e) { /* sem vibração */ }
+  }
+
+  window.OpenDesign = { preferencias: copia, definir: definir, toast: toast, abrirDialogo: function (id) { abrirDialogo(typeof id === 'string' ? document.getElementById(id) : id); }, fecharDialogo: function (id, v) { fecharDialogo(typeof id === 'string' ? document.getElementById(id) : id, v); }, irPara: irPara, restaurar: restaurar, montarAparencia: function (refazer) { montarAparencia(refazer); marcar(); }, atualizarDeslizantes: function (raizEl) { deslizantes(raizEl); duplos(raizEl); }, textoSobre: tintaSobre, vibrar: vibrar };
   aplicar();
   document.addEventListener('DOMContentLoaded', marcar);
 })();

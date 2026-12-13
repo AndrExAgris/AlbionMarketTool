@@ -68,7 +68,7 @@ Albion_market_tool/
 - Navegação no topo (`TopoSite` do Open Design) com 4 abas: Explorador, Buscar item, Craft e Ilhas. Cada vista tem um endereço próprio (`#explorador`, `#item`, `#craft`, `#ilhas`). As configurações abrem pela engrenagem no canto superior direito.
 - Idioma: Português (padrão) / English, escolhido nas configurações (grupo Jogo); afeta nomes de item, categorias e todos os textos da UI. Números formatados conforme o idioma.
 - Servidor: Americas / Europe / Asia, escolhido nas configurações e mostrado numa etiqueta (cor secundária) no topo; troca a região tanto do REST quanto do NATS (o backend mantém conexão simultânea com as 3 regiões do NATS).
-- Idioma e servidor ficam salvos no navegador (`localStorage`, chave `amt:preferencias`); tema, cores, densidade e movimento ficam com o Open Design (`open-design`). A tela de Aparência é a padrão do Open Design e não é traduzida para o inglês.
+- Idioma e servidor ficam salvos no navegador (`localStorage`, chave `amt:preferencias`); cor de destaque, OLED, toque, densidade e movimento ficam com o Open Design (`open-design`). A tela de Aparência é a padrão do Open Design e segue o idioma (`montarAparencia(true)` ao trocar).
 - Datas sempre em formato 24h, fuso UTC-3, independente do idioma escolhido.
 - Ícones de item vêm de `render.albiononline.com` (serviço público oficial de renderização de ícones do jogo).
 
@@ -87,10 +87,10 @@ Albion_market_tool/
 
 ## Design
 
-O visual segue o **Open Design**, o sistema de design comum dos projetos do André (neutros grafite, laranja como cor principal e teal como secundária, Geist na interface, ícones Tabler em SVG embutidos).
+O visual segue o **Open Design 2.0**, o sistema de design comum dos projetos do André, do repositório [AndrExAgris/OpenDesign](https://github.com/AndrExAgris/OpenDesign) (só tema escuro, laranja como cor de destaque, Inter na interface, ícones Tabler em SVG embutidos).
 
-- `web/open-design/` é cópia inteira e sem edição do sistema; para atualizar, rode `scripts/atualizar-open-design.sh` na raiz do repositório.
+- `web/open-design/` é cópia inteira e sem edição do sistema (o `OPEN-DESIGN.md` lá dentro diz a versão); para atualizar, rode `scripts/atualizar-open-design.sh` na raiz do repositório.
 - `web/app.css` só tem classes próprias com prefixo `amt-` e só usa variáveis do Open Design.
-- Perfil: ferramenta de dados, `data-densidade="compacta"`, tema do sistema por padrão.
+- Perfil: ferramenta de dados, `data-densidade="compacta"`.
 - Peças usadas: TopoSite (barra, abas e engrenagem), Tabela, Campo, Busca, Escolha (interruptor, caixas, segmentado), Painel (seletor de craft), Migalhas, Etiqueta, Aviso (erros dizem como resolver), EstadoVazio (vazio e esqueletos) e MenuConfiguracoes.
 - Tema só muda nas configurações (sem botão de sol e lua).

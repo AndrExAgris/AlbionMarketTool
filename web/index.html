@@ -1,12 +1,13 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-tema="sistema" data-primaria="laranja" data-secundaria="teal" data-densidade="compacta">
+<html lang="pt-BR" data-familia="orange" data-superficie="padrao" data-od-toque="afunda" data-densidade="compacta">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Albion Market Tool</title>
-<link rel="stylesheet" href="open-design/tokens.css">
-<link rel="stylesheet" href="open-design/bundle.css">
-<script src="open-design/open-design.js"></script>
+<!-- Open Design 2.0 (github.com/AndrExAgris/OpenDesign): cópia em open-design/, feita por scripts/atualizar-open-design.sh (não editar) -->
+<link rel="stylesheet" href="open-design/tokens/tokens.css">
+<link rel="stylesheet" href="open-design/componentes/open-design.css">
+<script src="open-design/componentes/open-design.js"></script>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
@@ -25,7 +26,7 @@
     <a class="aba" href="#ilhas" data-vista="ilhas"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a10 10 0 1 0 20 0"/><path d="M12 19a10 10 0 0 1 10 -10"/><path d="M2 9a10 10 0 0 1 10 10"/><path d="M12 4a9.7 9.7 0 0 1 2.99 7.5"/><path d="M9.01 11.5a9.7 9.7 0 0 1 2.99 -7.5"/></svg> <span data-i18n="islandsTab">Ilhas</span></a>
   </nav>
   <div class="flutuante menu-configuracoes" id="config" data-od-painel data-od-telas role="dialog" aria-label="Configurações" hidden>
-    <div class="config-cabecalho"><button class="botao botao-terciario botao-icone" type="button" data-od-voltar data-od-voltar-auto hidden aria-label="Voltar" title="Voltar"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l14 0"/><path d="M5 12l6 6"/><path d="M5 12l6 -6"/></svg></button><h2 data-od-titulo-tela data-i18n="settingsTab">Configurações</h2></div>
+    <div class="config-cabecalho"><button class="botao botao-terciario botao-icone" type="button" data-od-voltar data-od-voltar-auto hidden aria-label="Voltar" title="Voltar"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l14 0"/><path d="M5 12l6 6"/><path d="M5 12l6 -6"/></svg></button><h2 data-od-titulo-tela>Configurações</h2></div>
     <div data-od-tela="cfg-inicio" data-od-titulo="Configurações">
       <div class="lista-config" data-od-linha-aparencia="cfg-aparencia"></div>
       <div class="config-grupo"><span class="rotulo" data-i18n="cfgGame">Jogo</span>
@@ -490,8 +491,14 @@ function applyLanguage() {
   /* A tela de Aparência do Open Design segue o idioma do <html> */
   const telaInicio = document.querySelector('[data-od-tela="cfg-inicio"]');
   if (telaInicio) telaInicio.setAttribute('data-od-titulo', t('settingsTab'));
+  const telaAparencia = document.querySelector('[data-od-tela="cfg-aparencia"]');
+  if (telaAparencia) telaAparencia.setAttribute('data-od-titulo', lang === 'pt' ? 'Aparência' : 'Appearance');
   if (window.OpenDesign && OpenDesign.montarAparencia) OpenDesign.montarAparencia(true);
   document.querySelectorAll('[data-i18n]').forEach(function (el) { el.textContent = t(el.dataset.i18n); });
+  /* O título do menu é o da tela aberta (Configurações ou Aparência), já no idioma novo */
+  const tituloMenu = document.querySelector('[data-od-titulo-tela]');
+  const telaAberta = tituloMenu && (tituloMenu.closest('[data-od-telas]') || document).querySelector('[data-od-tela]:not([hidden])');
+  if (tituloMenu && telaAberta) tituloMenu.textContent = telaAberta.getAttribute('data-od-titulo');
   const searchInput = document.getElementById('searchInput');
   searchInput.placeholder = t('searchPlaceholder');
   searchInput.setAttribute('aria-label', t('searchLabel'));
