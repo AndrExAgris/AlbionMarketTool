@@ -158,8 +158,9 @@ function parseSellCities(req, buyCity) {
 
 // Real crafting requirements, valid tier ranges, and real item/resource
 // names, extracted directly from the game's own items.xml + items.json
-// (ao-data/ao-bin-dumps). Quantities are identical at every valid tier —
-// only the resource's own tier changes to match. Grouped by the game's own
+// (ao-data/ao-bin-dumps). Quantities are usually identical at every valid tier and
+// only the resource's own tier changes; the exceptions (tier 1 gear, Avalonian tools)
+// are spelled out per tier in `tiers`. Grouped by the game's own
 // craftingcategory, so e.g. the "bow" group contains the base Bow plus its
 // named faction variants (Mistpiercer, Wailing Bow, Bow of Badon, ...).
 const CRAFT_GROUPS = require('./craftGroups.json');
@@ -329,43 +330,6 @@ app.get('/api/item-history', async (req, res) => {
   res.json({ status: cities.length ? 'ok' : 'no_data', cities });
 });
 
-// The 5 base refined materials get a genuinely different name per tier (not
-// just an honorific prefix like equipment/artifacts do), so they need their
-// own per-tier lookup instead of reusing one static label.
-const MATERIAL_NAMES = {
-  METALBAR: {
-    2: ['Copper Bar', 'Barra de Cobre'], 3: ['Bronze Bar', 'Barra de Bronze'], 4: ['Steel Bar', 'Barra de Aço'],
-    5: ['Titanium Steel Bar', 'Barra de Aço Titânio'], 6: ['Runite Steel Bar', 'Barra de Aço Runita'],
-    7: ['Meteorite Steel Bar', 'Barra de Aço Meteorito'], 8: ['Adamantium Steel Bar', 'Barra de Aço de Adamante']
-  },
-  PLANKS: {
-    2: ['Birch Planks', 'Tábuas de Bétula'], 3: ['Chestnut Planks', 'Tábuas de Castanheira'], 4: ['Pine Planks', 'Tábuas de Pinho'],
-    5: ['Cedar Planks', 'Tábuas de Cedro'], 6: ['Bloodoak Planks', 'Tábuas de Carvalho-sangue'],
-    7: ['Ashenbark Planks', 'Tábuas de Freixo'], 8: ['Whitewood Planks', 'Tábuas de Pau-branco']
-  },
-  CLOTH: {
-    2: ['Simple Cloth', 'Tecido Simples'], 3: ['Neat Cloth', 'Tecido Limpo'], 4: ['Fine Cloth', 'Tecido Fino'],
-    5: ['Ornate Cloth', 'Tecido Ornado'], 6: ['Lavish Cloth', 'Tecido Rico'],
-    7: ['Opulent Cloth', 'Tecido Opulento'], 8: ['Baroque Cloth', 'Tecido Barroco']
-  },
-  LEATHER: {
-    2: ['Stiff Leather', 'Couro Esticado'], 3: ['Thick Leather', 'Couro Grosso'], 4: ['Worked Leather', 'Couro Trabalhado'],
-    5: ['Cured Leather', 'Couro Curtido'], 6: ['Hardened Leather', 'Couro Endurecido'],
-    7: ['Reinforced Leather', 'Couro Reforçado'], 8: ['Fortified Leather', 'Couro Fortificado']
-  },
-  STONEBLOCK: {
-    2: ['Limestone Block', 'Bloco de Calcário'], 3: ['Sandstone Block', 'Bloco de Arenito'], 4: ['Travertine Block', 'Bloco de Travertino'],
-    5: ['Granite Block', 'Bloco de Granito'], 6: ['Slate Block', 'Bloco de Ardósia'],
-    7: ['Basalt Block', 'Bloco de Basalto'], 8: ['Marble Block', 'Bloco de Mármore']
-  }
-};
-
-function resourceNameForTier(code, tier, fallbackEn, fallbackPt) {
-  const perTier = MATERIAL_NAMES[code] && MATERIAL_NAMES[code][tier];
-  if (perTier) return { en: perTier[0], pt: perTier[1] };
-  return { en: fallbackEn, pt: fallbackPt };
-}
-
 app.get('/api/craft-families', (req, res) => {
   res.json({
     groups: CRAFT_GROUPS.map((g) => ({
@@ -391,9 +355,11 @@ app.get('/api/craft-info', (req, res) => {
   }
 
   const itemId = 'T' + tier + '_' + family;
-  const resources = variant.res.map((r) => {
-    const names = resourceNameForTier(r.code, tier, r.en, r.pt);
-    return { code: r.code, id: 'T' + tier + '_' + r.code, en: names.en, pt: names.pt, qty: r.qty };
+  // Names come from the catalog: materials and artifacts are called differently in each tier
+  const resources = ((variant.tiers && variant.tiers[tier]) || variant.res).map((r) => {
+    const id = r.id || 'T' + tier + '_' + r.code;
+    const listed = CATALOG.find((it) => it.id === id);
+    return { id, qty: r.qty, en: listed ? listed.en : r.en, pt: listed ? listed.pt : r.pt, listed: !!listed };
   });
 
   res.json({

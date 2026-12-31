@@ -97,3 +97,10 @@ test('every craft recipe is served for its whole tier range', async () => {
     }
   }
 });
+
+test('recipes that change with the tier use the exact amounts', async () => {
+  const tokens = async (tier) => (await get('/api/craft-info?family=2H_TOOL_AXE_AVALON&tier=' + tier)).resources.find((r) => r.id === 'QUESTITEM_TOKEN_AVALON').qty;
+  assert.deepEqual([await tokens(4), await tokens(8)], [20, 300]);
+  const sword = await get('/api/craft-info?family=MAIN_SWORD&tier=1');
+  assert.deepEqual(sword.resources.map((r) => r.id).sort(), ['T1_ROCK', 'T1_WOOD']);
+});

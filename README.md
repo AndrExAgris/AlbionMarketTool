@@ -40,6 +40,8 @@ AlbionMarketTool/
 ├── Makefile
 ├── Dockerfile              imagem do frontend (nginx)
 ├── nginx.conf              serve o HTML e faz proxy de /api/ para o backend
+├── ferramentas/
+│   └── atualizar_receitas.py   atualiza as receitas de craft depois de um patch do jogo
 ├── web/
 │   ├── index.html          estrutura da página, sem framework
 │   ├── app.js              comportamento

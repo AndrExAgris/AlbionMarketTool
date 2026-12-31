@@ -249,9 +249,9 @@ button.amt-escolha-craft {
 @media (max-width: 40rem) {
   .amt-oportunidades { border: 0; background: none; overflow: visible; }
   .amt-oportunidades :is(table, tbody) { display: block; }
-  .amt-oportunidades thead tr { display: flex; flex-wrap: wrap; gap: var(--e-2); margin-bottom: var(--e-3); }
+  .amt-oportunidades thead tr { display: flex; gap: var(--e-2); margin-bottom: var(--e-3); overflow-x: auto; scrollbar-width: none; }
   .amt-oportunidades thead { display: block; }
-  .amt-oportunidades th { position: static; padding: 0; background: none; border: 0; }
+  :root .amt-oportunidades .tabela th { position: static; flex: none; padding: 0; background: none; border: 0; }
   .amt-oportunidades th.amt-icone-celula { display: none; }
   .amt-oportunidades .amt-ordenar { min-height: var(--altura-controle); padding-inline: var(--e-3); border: var(--borda-fina) solid var(--borda); border-radius: var(--raio-controle); }
   .amt-oportunidades tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e-3); padding: var(--e-3); margin-bottom: var(--e-3); background: var(--superficie); border: var(--borda-fina) solid var(--borda); border-radius: var(--raio-painel); }

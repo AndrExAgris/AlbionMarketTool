@@ -44,7 +44,7 @@ AlbionMarketTool/
 2. **Feed ao vivo (NATS)**: `nats.albion-online-data.com` nas portas 4222 (Américas)/24222 (Ásia)/34222 (Europa), tópico `marketorders.deduped`, autenticação `public`/`thenewalbiondata`. Opcional, desligado por padrão. Para cada lado (compra e venda) vale a fonte que viu o preço por último.
 3. **Catálogo de itens**: `raw.githubusercontent.com/ao-data/ao-bin-dumps/master/formatted/items.json`: busca uma versão fresca quando o container sobe e depois uma vez por dia, com fallback pro cache em disco (`catalog_v2.json`, dentro do volume `catalog-cache`) se a busca falhar.
    - **Atenção**: existe um fork (`broderickhyman/ao-bin-dumps`) que foi usado antes e está desatualizado (~2200 itens a menos). O correto é sempre `ao-data/ao-bin-dumps`.
-4. **Receitas de crafting**: extraídas manualmente (fora do container, num processo local) do `items.xml` **bruto** do mesmo repositório `ao-data/ao-bin-dumps`; o `formatted/items.json` NÃO tem `craftingrequirements`, só o XML bruto tem. Os dados já extraídos estão no arquivo `backend/craftGroups.json`, então o backend não faz nenhuma chamada externa para servir receitas: é tudo estático e instantâneo.
+4. **Receitas de crafting**: ficam em `backend/craftGroups.json`, então servir uma receita não faz nenhuma chamada externa. Depois de um patch do jogo, `python3 ferramentas/atualizar_receitas.py` baixa os dados do `ao-data/ao-bin-dumps`, corrige as que mudaram e acrescenta os equipamentos novos. `res` é a receita que se repete em todos os tiers; `tiers` guarda as exceções (tier 1 e ferramentas de Avalon).
 5. **IDs de localização do NATS**: os mesmos da AODP (`lib/location.rb` em `ao-data/albiondata-server-rails`), com os mercados de portal. **3003 é o Black Market** e 3005 (ou 3013) é Caerleon; até a 1.0.0 o 3003 era lido como Caerleon.
 6. **Bônus de fazenda e custo de ilha**: dados de referência tirados do site da comunidade `albiononlinegrind.com` (não têm fonte oficial em arquivo de dados do jogo).
 
@@ -67,7 +67,7 @@ AlbionMarketTool/
 - Seletor em 2 níveis: grupo (ex. "Bow") → variante real do jogo dentro do grupo (ex. Bow, Longbow, Mistpiercer/Avalon, Wailing Bow/Hell, Bow of Badon/Keeper, Whispering Bow/Undead) → tier → receita.
 - Cobre armas, armaduras (incluindo variantes de facção Avalon/Hell/Keeper/Morgana/Undead/Fey), bolsas, capas, armadura de coleta, ferramentas de coleta, e móveis (cama/baú/mesa/kit de reparo).
 - **Sem preço**: removido de propósito: quando dependia de preço da API, alguns itens ficavam sem dado e a experiência era inconsistente. Agora é 100% estático (nenhuma chamada externa), então sempre funciona e é instantâneo.
-- Nomes de material corrigidos por tier: os 5 materiais base (barra de metal, tábuas, tecido, couro, bloco de pedra) têm nome **diferente** (não só um prefixo de honorífico) em cada tier, e isso está mapeado em `MATERIAL_NAMES` no backend.
+- Os nomes dos materiais vêm do catálogo, porque mudam em cada tier (Barra de Aço, Barra de Aço Titânio...).
 - Tabela de bônus de cidade por equipamento (+15%, categorias mapeadas pelo atributo `craftingcategory` do XML do jogo).
 - Excluído por decisão consciente: variantes "Royal" (upgrade de um item craftado + tokens, padrão de receita diferente demais para caber nessa estrutura).
 

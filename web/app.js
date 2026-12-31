@@ -111,6 +111,7 @@ let selectedFamily = null;
 let lastAllOpportunities = [];
 let lastFoundCity = '';
 let ultimaResposta = {};
+let horaBusca = null;
 let lastCategoryCounts = null;
 let searchDebounce = null;
 let selectedItem = null;
@@ -483,7 +484,7 @@ function renderTable(opps) {
     const nome = lang === 'pt' ? o.pt : o.en;
     const taxas = o.transport ? t('feesTransport', { v: fmt(o.fees), w: fmt(o.transport) }) : t('feesOf', { v: fmt(o.fees) });
     const vendas = o.volumeWeek
-      ? '<span title="' + esc(t('sold24h', { n: fmt(o.volume24h ? o.volume24h.qty : 0) })) + '">' + esc(t('perDay', { n: fmt(o.volumeWeek.perDay) })) + '</span><span class="amt-data">' + esc(t('avgShort', { v: fmt(o.volumeWeek.avgPrice) })) + '</span>'
+      ? '<span title="' + esc(t('sold24h', { n: fmt(o.volume24h ? o.volume24h.qty : 0) })) + '">' + esc(t('perDay', { n: fmt(o.volumeWeek.perDay >= 10 ? Math.round(o.volumeWeek.perDay) : o.volumeWeek.perDay) })) + '</span><span class="amt-data">' + esc(t('avgShort', { v: fmt(o.volumeWeek.avgPrice) })) + '</span>'
       : '<span class="amt-vazio-celula">' + esc(t('noVolume')) + '</span>';
     return '<td class="amt-icone-celula">' + imgItem(o.id, o.quality, 'amt-icone-item') + '</td>' +
       '<td class="amt-celula-nome"><a class="amt-nome-item" href="#item/' + esc(encodeURIComponent(o.id)) + '">' + esc(nome) + '</a>' +
@@ -539,7 +540,7 @@ function mostrarOportunidades() {
   const texto = r.totalRoutes - r.oddHidden > opps.length
     ? t('foundCut', { n: fmt(opps.length), total: fmt(r.totalRoutes - r.oddHidden), city: cidade })
     : t('found', { n: fmt(opps.length), city: cidade });
-  porId('status').innerHTML = linhaStatus('trending-up', texto + (r.oddHidden ? ' ' + t('oddHidden', { n: fmt(r.oddHidden) }) : '')) +
+  porId('status').innerHTML = linhaStatus('trending-up', texto + ' ' + t('searchedAt', { h: horaBusca.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) }) + (r.oddHidden ? ' ' + t('oddHidden', { n: fmt(r.oddHidden) }) : '')) +
     (r.failedItems ? alertaHtml('aviso', t('partialTitle'), t('partial', { n: fmt(r.failedItems), total: fmt(r.itemCount) })) : '');
   renderTable(opps);
 }
@@ -591,6 +592,7 @@ async function buscarOportunidades() {
     lastAllOpportunities = data.opportunities || [];
     ultimaResposta = data;
     lastFoundCity = cidadeCompra;
+    horaBusca = new Date();
     if (data.status === 'ok') {
       mostrarOportunidades();
     } else {
@@ -929,7 +931,8 @@ async function loadCraftInfo(family, tier) {
     const name = lang === 'pt' ? data.pt : data.en;
     const resourceRows = data.resources.map(function (r) {
       const rName = lang === 'pt' ? r.pt : r.en;
-      return '<li>' + imgItem(r.id, 1, 'amt-icone-pequeno') + '<strong>' + fmt(r.qty) + '×</strong><a class="amt-nome-item" href="#item/' + esc(encodeURIComponent(r.id)) + '">' + esc(rName) + '</a></li>';
+      return '<li>' + imgItem(r.id, 1, 'amt-icone-pequeno') + '<strong>' + fmt(r.qty) + '×</strong>' +
+        (r.listed ? '<a class="amt-nome-item" href="#item/' + esc(encodeURIComponent(r.id)) + '">' + esc(rName) + '</a>' : '<span>' + esc(rName) + '</span>') + '</li>';
     }).join('');
     const cidade = data.city
       ? '<span class="etiqueta" data-cor="primaria">' + ico('building') + ' ' + esc(t('craftBonusCity', { city: data.city })) + '</span>'
