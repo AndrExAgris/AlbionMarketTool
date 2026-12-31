@@ -1,3 +1,11 @@
+# O nome do projeto fica fixo: o volume com os dados salvos depende dele.
+name: albion-market-tool
+
+# Os logs não crescem sem fim: no máximo 3 arquivos de 5 MB por container.
+x-logs: &logs
+  driver: json-file
+  options: { max-size: 5m, max-file: "3" }
+
 services:
   backend:
     build: ./backend
@@ -9,15 +17,18 @@ services:
       - DATA_DIR=/data
     volumes:
       - catalog-cache:/data
+    logging: *logs
 
   web:
     build: .
     container_name: albion-market-tool
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     ports:
       - "8120:80"
     restart: unless-stopped
+    logging: *logs
 
 volumes:
   catalog-cache:
