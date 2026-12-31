@@ -85,3 +85,13 @@ test('when the API refuses, recent answers are reused and old ones are not', asy
   t = 40 * 60 * 1000;
   assert.equal((await c.getPrices(['A'], [1], 'west')).failed, 1);
 });
+
+test('simultaneous searches share the calls on the way', async () => {
+  let calls = 0;
+  const c = createClient({ fetchImpl: async () => { calls++; await new Promise((r) => setTimeout(r, 30)); return okRes([row('A', 'Martlock', 10, 5), row('B', 'Martlock', 20, 5)]); } });
+  const [one, two] = await Promise.all([c.getPrices(['A', 'B'], [1], 'west'), c.getPrices(['B'], [1], 'west')]);
+  assert.equal(calls, 1);
+  assert.equal(two.failed, 0);
+  assert.equal(two.data.get('B').get('Martlock|1').sellMin, 20);
+  assert.equal(one.data.size, 2);
+});

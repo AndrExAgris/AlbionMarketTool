@@ -82,6 +82,7 @@ function createClient({ fetchImpl = (...a) => fetch(...a), limiter = createLimit
   // region -> itemId -> { at, qualities, value }
   const prices = new Map();
   const histories = new Map();
+  const pending = new Map(); // cache -> Map(itemId -> { qualities, promise }), requests on the way
 
   async function getJson(url, deadline, reserve) {
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -117,7 +118,19 @@ function createClient({ fetchImpl = (...a) => fetch(...a), limiter = createLimit
       const hit = cache.get(id);
       return hit && now - hit.at < ttl && qualities.every((q) => hit.qualities.includes(q));
     };
-    const missing = ids.filter((id) => !isFresh(id));
+    if (!pending.has(cache)) pending.set(cache, new Map());
+    const onTheWay = pending.get(cache);
+    // Two searches at the same time share the same calls
+    const shared = new Set();
+    const waited = [];
+    const missing = ids.filter((id) => {
+      if (isFresh(id)) return false;
+      const p = onTheWay.get(id);
+      if (!p || !qualities.every((q) => p.qualities.includes(q))) return true;
+      shared.add(p.promise);
+      waited.push(id);
+      return false;
+    });
     const chunks = chunkIds(missing, buildUrl([]).length);
     const deadline = Date.now() + maxWaitMs;
     const reserve = chunks.length > 2 ? BULK_RESERVE : 0;
@@ -137,7 +150,13 @@ function createClient({ fetchImpl = (...a) => fetch(...a), limiter = createLimit
         }
       }
     }
-    await Promise.all(Array.from({ length: Math.min(CONCURRENCY, chunks.length) }, worker));
+    const work = Promise.all(Array.from({ length: Math.min(CONCURRENCY, chunks.length) }, worker));
+    const mine = { qualities, promise: work };
+    missing.forEach((id) => onTheWay.set(id, mine));
+    await work;
+    missing.forEach((id) => { if (onTheWay.get(id) === mine) onTheWay.delete(id); });
+    await Promise.all(shared);
+    failed += waited.filter((id) => !usable(id)).length;
     const data = new Map();
     ids.forEach((id) => { if (usable(id)) data.set(id, cache.get(id).value); });
     return { data, failed };
