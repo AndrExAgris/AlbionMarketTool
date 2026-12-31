@@ -13,7 +13,7 @@ Repositório: `https://github.com/AndrExAgris/AlbionMarketTool`
 ```
 AlbionMarketTool/
 ├── docker-compose.yml       # 2 serviços: backend + web (nginx)
-├── Makefile                 # up / down / restart / clean / update / logs / status
+├── Makefile                 # up / down / restart / clean / update / logs / status / testes
 ├── Dockerfile               # build do frontend (nginx): HTML, app.css e open-design/
 ├── nginx.conf               # serve o HTML e faz proxy de /api/ pro backend
 ├── web/
@@ -24,34 +24,44 @@ AlbionMarketTool/
 ├── README.md
 └── backend/
     ├── Dockerfile
-    ├── package.json          # express + nats
-    ├── server.js              # toda a API (REST + lógica de negócio)
-    └── natsClient.js          # cliente do feed ao vivo (opcional)
+    ├── package.json          # express + nats; a versão da ferramenta fica aqui
+    ├── server.js              # rotas da API e catálogo
+    ├── trade.js               # contas: taxas, lucro líquido, idade da rota, preço fora do normal
+    ├── aodp.js                # cliente da AODP: lotes, limite de chamadas, cache
+    ├── natsClient.js          # feed ao vivo (opcional)
+    ├── search.js              # busca de item pelo nome
+    ├── craftGroups.json       # receitas
+    └── test/                  # make testes
 ```
 
 **Por que backend?** A versão inicial era só o HTML rodando direto no navegador do usuário. Isso quebrava por dois motivos: (1) o endpoint de histórico de vendas da AODP não libera CORS pra chamada direta do navegador, e (2) todo request tinha que rebuscar do zero (catálogo de ~9500 itens, batches de preço) a cada busca, sem cache. O backend Node resolve os dois: chamadas servidor-a-servidor não têm problema de CORS, e ele mantém o catálogo em cache em disco.
 
 ## Fontes de dados
 
-1. **Preços em tempo real (REST)**: `https://{region}.albion-online-data.com/api/v2/stats/prices/...`: a API pública da Albion Online Data Project (AODP). Batches de até 80 itens por chamada, com concorrência de 8 requisições simultâneas (`fetchPricesInBatches` em `server.js`).
-2. **Feed ao vivo (NATS)**: `nats.albion-online-data.com` nas portas 4222 (Américas)/24222 (Ásia)/34222 (Europa), tópico `marketorders.deduped`, autenticação `public`/`thenewalbiondata`. Opcional (checkbox "Use live NATS feed"), desligado por padrão porque é mais lento.
-3. **Catálogo de itens**: `raw.githubusercontent.com/ao-data/ao-bin-dumps/master/formatted/items.json`: busca uma versão fresca **toda vez que o container sobe** (não só uma vez por semana), com fallback pro cache em disco (`catalog_v2.json`, dentro do volume `catalog-cache`) se a busca falhar.
+1. **Preços (REST)**: `https://{region}.albion-online-data.com/api/v2/stats/prices/...`, da Albion Online Data Project (AODP). A API aceita 180 chamadas por minuto e 300 a cada 5 minutos, com URL de até 4096 caracteres; o `aodp.js` junta itens até perto do limite da URL, conta as chamadas, espera quando precisa e deixa 25 livres para a página do item. Preços ficam 3 minutos em memória e o histórico, 15; se a API nega, valem respostas de até 30 minutos (a tela mostra a idade de cada preço) e o que faltar aparece como resultado incompleto.
+   - As datas vêm em UTC **sem** indicar o fuso: sempre passar por `toUtc`.
+   - No histórico, `end_date` é a meia-noite do começo do dia: para incluir hoje, pedir até amanhã.
+2. **Feed ao vivo (NATS)**: `nats.albion-online-data.com` nas portas 4222 (Américas)/24222 (Ásia)/34222 (Europa), tópico `marketorders.deduped`, autenticação `public`/`thenewalbiondata`. Opcional, desligado por padrão. Para cada lado (compra e venda) vale a fonte que viu o preço por último.
+3. **Catálogo de itens**: `raw.githubusercontent.com/ao-data/ao-bin-dumps/master/formatted/items.json`: busca uma versão fresca quando o container sobe e depois uma vez por dia, com fallback pro cache em disco (`catalog_v2.json`, dentro do volume `catalog-cache`) se a busca falhar.
    - **Atenção**: existe um fork (`broderickhyman/ao-bin-dumps`) que foi usado antes e está desatualizado (~2200 itens a menos). O correto é sempre `ao-data/ao-bin-dumps`.
 4. **Receitas de crafting**: extraídas manualmente (fora do container, num processo local) do `items.xml` **bruto** do mesmo repositório `ao-data/ao-bin-dumps`; o `formatted/items.json` NÃO tem `craftingrequirements`, só o XML bruto tem. Os dados já extraídos estão no arquivo `backend/craftGroups.json`, então o backend não faz nenhuma chamada externa para servir receitas: é tudo estático e instantâneo.
-5. **IDs de localização (cidades) do NATS**: vieram de `formatted/world.txt` do mesmo repositório. Cada cidade tem um ID de zona/cidade E um ID de prédio de mercado, que às vezes divergem de qual é usado no tráfego real do NATS. Por segurança, `natsClient.js` mapeia os dois IDs pra mesma cidade (sem risco de colisão, já que cada ID pertence a só uma cidade).
+5. **IDs de localização do NATS**: os mesmos da AODP (`lib/location.rb` em `ao-data/albiondata-server-rails`), com os mercados de portal. **3003 é o Black Market** e 3005 (ou 3013) é Caerleon; até a 1.0.0 o 3003 era lido como Caerleon.
 6. **Bônus de fazenda e custo de ilha**: dados de referência tirados do site da comunidade `albiononlinegrind.com` (não têm fonte oficial em arquivo de dados do jogo).
 
 ## As 4 vistas (mais Configurações)
 
-### Market Explorer
-- Painel de filtros à esquerda com: categoria (caixas múltiplas, sem filtro de tier: sempre busca T1-T8), encantado, qualidade, feed NATS opcional, cidade de compra, cidades de venda (caixas múltiplas incluindo **Black Market**), ordenação (segmentado lucro em prata ou %, reordena na hora sem buscar de novo).
-- Busca `/api/opportunities`: mescla preço da API REST com o feed NATS quando marcado (prefere o NATS quando disponível, cai pro REST senão). Resultado ordenado por lucro, limitado a 60 linhas, com volume vendido + preço médio das últimas 24h anexado.
+### Explorador
+- `/api/opportunities` faz todas as contas e devolve as 100 melhores rotas, por lucro ou por %. As outras colunas são ordenadas na página.
+- **Lucro líquido** (`trade.js`): taxa de venda de 4% com premium ou 8% sem; 2,5% a mais em cada ordem criada (ordem de compra ou de venda); custo de transporte em % da compra, informado pelo jogador. Negociar "na hora" pega uma ordem que já existe e não paga os 2,5%. No Black Market a venda é sempre na hora.
+- **Confiança**: idade máxima (vale o preço mais velho da rota), vendas por dia no destino (média de 7 dias) e preços fora do normal escondidos por padrão: venda acima do dobro da média, compra abaixo da metade, ou ordem de venda a mais de 5 vezes a compra quando nada foi vendido.
+- As 600 melhores rotas recebem o histórico de vendas antes do corte final.
+- Os filtros ficam no navegador (`amt:filtros`); mudar um filtro depois da primeira busca refaz a lista sozinha.
 - **Black Market**: rastreado separadamente do mercado normal de Caerleon pela AODP (location `"Black Market"`). Só tem ordens de compra (NPC comprando loot), nunca venda. Por isso só aparece como opção de cidade de **venda**, nunca de compra, e o preço de compra dele é sempre escondido na UI mesmo que a API retorne algo (dado residual/sem sentido).
 
-### Item Search
-- Busca por nome (PT/EN), com ranqueamento por relevância: nome começa com a busca > nome contém a busca > só o ID interno contém a busca (isso corrigiu um bug em que buscar "bow" trazia materiais de artefato com "BOW" no ID em vez do arco de verdade).
-- Preço em todas as cidades (incluindo Black Market) + horário da última atualização (a API devolve isso por linha, então cada preço mostra exatamente quão velho ele é).
-- Histórico de vendas (24h / 7 dias / 30 dias) via endpoint `/history/` da AODP. Só funciona porque é o backend que chama, não o navegador (CORS bloqueia esse endpoint específico do lado do cliente).
+### Buscar item
+- Busca (`search.js`) em português e inglês, sem acento, em qualquer ordem e com tier ("arco t6", "6.2 tábuas"). Nome que começa com a busca vem antes de nome que contém, e o ID interno fica por último.
+- Endereço próprio por item (`#item/ID`), usado também pelos nomes do explorador e das receitas.
+- Melhores rotas do item, com as taxas escolhidas no explorador; preço e idade em cada cidade; vendas de 24 h, 7 ou 30 dias com a linha do preço médio.
 
 ### Craft
 - Seletor em 2 níveis: grupo (ex. "Bow") → variante real do jogo dentro do grupo (ex. Bow, Longbow, Mistpiercer/Avalon, Wailing Bow/Hell, Bow of Badon/Keeper, Whispering Bow/Undead) → tier → receita.
@@ -69,16 +79,15 @@ AlbionMarketTool/
 - Navegação no topo (`TopoSite` do Open Design) com 4 abas: Explorador, Buscar item, Craft e Ilhas. Cada vista tem um endereço próprio (`#explorador`, `#item`, `#craft`, `#ilhas`). As configurações abrem pela engrenagem no canto superior direito.
 - Idioma: Português (padrão) / English, escolhido nas configurações (grupo Jogo); afeta nomes de item, categorias e todos os textos da UI. Números formatados conforme o idioma.
 - Servidor: Americas / Europe / Asia, escolhido nas configurações e mostrado numa etiqueta (cor secundária) no topo; troca a região tanto do REST quanto do NATS (o backend mantém conexão simultânea com as 3 regiões do NATS).
-- Idioma e servidor ficam salvos no navegador (`localStorage`, chave `amt:preferencias`); cor de destaque, OLED, toque, densidade e movimento ficam com o Open Design (`open-design`). A tela de Aparência é a padrão do Open Design e segue o idioma (`montarAparencia(true)` ao trocar).
-- Datas sempre em formato 24h, fuso UTC-3, independente do idioma escolhido.
+- Idioma e servidor ficam salvos no navegador (`localStorage`, chave `amt:preferencias`; os filtros, em `amt:filtros`); cor de destaque, OLED, toque, densidade e movimento ficam com o Open Design (`open-design`). A tela de Aparência é a padrão do Open Design e segue o idioma (`montarAparencia(true)` ao trocar).
+- Cada preço mostra a idade ("há 25 min"), com cor; a hora exata, em UTC-3, aparece ao passar o mouse.
 - Ícones de item vêm de `render.albiononline.com` (serviço público oficial de renderização de ícones do jogo).
 
 ## Decisões técnicas / bugs corrigidos que vale lembrar
 
-- **Performance do NATS**: o livro de ordens era varrido inteiro a cada consulta de preço (O(n) por busca). Corrigido com um índice secundário por `item+cidade+qualidade`, tornando cada busca O(1) independente do tamanho do livro.
-- **Retenção do NATS**: limitada a 6h (`MAX_RETENTION_MS`), mesmo que o campo `Expires` da ordem diga mais, para manter a memória sob controle.
-- **NATS é opcional, não padrão**: mesmo mesclado corretamente, consultar o feed ao vivo deixa a busca perceptivelmente mais lenta. Fica como checkbox desmarcado por padrão.
-- **Cache de catálogo tem `if_version` implícito por timestamp de arquivo**: se a busca fresca falhar no startup, cai pro arquivo em disco; nunca fica sem catálogo nenhum a menos que seja a primeíssima vez rodando sem internet.
+- **Livro do NATS**: indexado por item, cidade e qualidade. O feed não avisa quando uma ordem é comprada, então só contam as ordens vistas até 5 minutos antes da mais nova (a AODP faz igual); nada fica na memória por mais de 6 horas.
+- **Catálogo em disco**: gravado em arquivo à parte e renomeado, para nunca ficar pela metade. Se a busca falha na subida, vale o do disco, com nova tentativa a cada minuto se não houver nenhum.
+- **nginx**: consulta o DNS do Docker de novo a cada 10 s, porque o backend muda de IP quando é recriado.
 
 ## O que NÃO foi implementado (mas foi considerado)
 
