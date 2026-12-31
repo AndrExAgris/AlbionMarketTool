@@ -107,6 +107,7 @@ let selectedGroup = null;
 let selectedFamily = null;
 let lastAllOpportunities = [];
 let lastFoundCity = '';
+let ultimaResposta = {};
 let lastCategoryCounts = null;
 let searchDebounce = null;
 let selectedItem = null;
@@ -139,14 +140,18 @@ function imgItem(id, quality, classe, size) {
   return '<img class="' + classe + '" src="' + itemIconUrl(id, quality, size) + '" loading="lazy" onerror="this.style.visibility=\'hidden\'" alt="">';
 }
 
-function formatDate(isoStr) {
-  if (!isoStr) return '';
-  const d = new Date(isoStr);
-  if (isNaN(d.getTime())) return '';
-  return d.toLocaleString(locale(), {
-    day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit',
-    hour12: false, timeZone: 'America/Sao_Paulo'
-  }) + ' (UTC-3)';
+function dataHora(iso) {
+  return new Date(iso).toLocaleString(locale(), { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Sao_Paulo' }) + ' (UTC-3)';
+}
+/* Idade do preço: "há 25 min", com cor que piora com o tempo e a hora exata ao passar o mouse */
+const HORA = 3600 * 1000;
+function idadeHtml(iso, aoVivo) {
+  const ms = Date.now() - Date.parse(iso);
+  if (!iso || isNaN(ms)) return '';
+  const minutos = Math.max(0, Math.round(ms / 60000));
+  const texto = minutos < 60 ? t('ageMin', { n: minutos }) : t('ageHour', { n: Math.round(minutos / 60) });
+  const nivel = ms < 3 * HORA ? 'nova' : (ms < 12 * HORA ? 'media' : 'velha');
+  return '<span class="amt-data" data-idade="' + nivel + '" title="' + esc(dataHora(iso)) + '">' + (aoVivo ? ico('antenna-bars-5') + ' ' : '') + esc(texto) + '</span>';
 }
 
 function tabelaHtml(headers, rows) {
@@ -241,6 +246,7 @@ function applyLanguage() {
   if (!selectedItem) renderItemVazio(); else renderItemSearchResult();
   if (vistaAtual) mostrarVista();
   pollNatsStatus();
+  mostrarVersao();
 }
 
 function atualizarServidor() {
@@ -354,6 +360,13 @@ async function pollNatsStatus() {
 }
 
 let conexaoId = 0;
+async function mostrarVersao() {
+  try {
+    const data = await (await fetch('/api/health')).json();
+    document.getElementById('versao').textContent = t('version', { v: data.version });
+  } catch (e) { /* sem backend não há versão para mostrar */ }
+}
+
 async function connectToBackend() {
   const meuId = ++conexaoId;
   const statusEl = document.getElementById('status');
@@ -388,16 +401,14 @@ function renderTable(opps) {
   const rows = opps.map(function (o) {
     const nameBase = lang === 'pt' ? o.pt : o.en;
     const qualLabel = o.quality > 1 ? '<span class="amt-qualidade">' + esc(QUALITY_LABELS[lang][o.quality]) + '</span>' : '';
-    const buyDate = formatDate(o.buyCostDate);
-    const sellDate = formatDate(o.sellPriceDate);
     const volCell = o.volume24h
       ? fmt(o.volume24h.qty) + '<span class="amt-data">' + esc(t('avgShort', { v: fmt(o.volume24h.avgPrice) })) + '</span>'
       : '<span class="amt-vazio-celula">' + esc(t('noVolume')) + '</span>';
     return '<td class="amt-icone-celula">' + imgItem(o.id, o.quality, 'amt-icone-item') + '</td>' +
       '<td><span class="amt-nome-item">' + esc(nameBase) + '</span>' + qualLabel + '</td>' +
-      '<td class="numero">' + fmt(o.buyCost) + (buyDate ? '<span class="amt-data">' + esc(buyDate) + '</span>' : '') + '</td>' +
+      '<td class="numero">' + fmt(o.buyCost) + idadeHtml(o.buyCostDate, o.buyLive) + '</td>' +
       '<td>' + esc(o.destCity) + '</td>' +
-      '<td class="numero">' + fmt(o.sellPrice) + (sellDate ? '<span class="amt-data">' + esc(sellDate) + '</span>' : '') + '</td>' +
+      '<td class="numero">' + fmt(o.sellPrice) + idadeHtml(o.sellPriceDate, o.sellLive) + '</td>' +
       '<td class="numero"><span class="amt-lucro">+' + fmt(o.profit) + '</span></td>' +
       '<td class="numero"><span class="amt-lucro">' + fmtPct(o.pct) + '</span></td>' +
       '<td class="numero">' + volCell + '</td>';
@@ -412,7 +423,8 @@ function renderTable(opps) {
 function mostrarOportunidades() {
   const modo = sortMode();
   const opps = lastAllOpportunities.slice().sort(function (a, b) { return modo === 'pct' ? b.pct - a.pct : b.profit - a.profit; }).slice(0, 80);
-  document.getElementById('status').innerHTML = linhaStatus('trending-up', t('found', { n: fmt(opps.length), city: lastFoundCity }));
+  document.getElementById('status').innerHTML = linhaStatus('trending-up', t('found', { n: fmt(opps.length), city: lastFoundCity })) +
+    (ultimaResposta.failedItems ? alertaHtml('aviso', t('partialTitle'), t('partial', { n: fmt(ultimaResposta.failedItems), total: fmt(ultimaResposta.itemCount) })) : '');
   renderTable(opps);
 }
 
@@ -460,13 +472,14 @@ document.getElementById('goBtn').addEventListener('click', async function () {
     if (data.status === 'no_items') {
       statusEl.innerHTML = '';
       resultsEl.innerHTML = vazioHtml('filter-off', t('noneForFiltersTitle'), t('noneForFilters'));
-    } else if (data.status === 'no_data') {
+    } else if (data.status === 'no_data' || data.status === 'api_unavailable') {
       statusEl.innerHTML = alertaHtml('aviso', t('noDataTitle'), t('noData'));
     } else if (data.status === 'no_opportunities') {
       statusEl.innerHTML = '';
       resultsEl.innerHTML = vazioHtml('search-off', t('noOppTitle'), t('noOpp', { n: fmt(data.dataCount || 0) }));
     } else if (data.status === 'ok') {
       lastAllOpportunities = data.opportunities;
+      ultimaResposta = data;
       lastFoundCity = cidadeCompra;
       mostrarOportunidades();
     } else {
@@ -565,24 +578,21 @@ async function renderItemSearchResult() {
     const res = await fetch('/api/item-prices?' + params.toString());
     const data = await res.json();
     let priceHtml;
-    const prices = (data.prices || []).filter(function (p) { return p.sell_price_min > 0 || p.buy_price_max > 0; });
-    if (data.status !== 'ok' || !prices.length) {
+    const prices = data.prices || [];
+    if (data.status === 'api_unavailable') {
+      priceHtml = alertaHtml('aviso', t('noDataTitle'), t('noData'));
+    } else if (!prices.length) {
       priceHtml = vazioHtml('coin', t('priceNoData'), t('priceNoDataHint'));
     } else {
+      const nd = '<span class="amt-vazio-celula">' + esc(t('notAvailable')) + '</span>';
       const rows = prices
         .sort(function (a, b) { return a.city.localeCompare(b.city) || a.quality - b.quality; })
         .map(function (p) {
-          const qualLabel = QUALITY_LABELS[lang][p.quality] || p.quality;
-          const isBlackMarket = p.city === 'Black Market';
-          const buyDate = formatDate(p.sell_price_min_date);
-          const sellDate = formatDate(p.buy_price_max_date);
-          const nd = '<span class="amt-vazio-celula">' + t('notAvailable') + '</span>';
-          const buyCell = isBlackMarket ? nd : (p.sell_price_min ? fmt(p.sell_price_min) : nd) + (buyDate && p.sell_price_min ? '<span class="amt-data">' + esc(buyDate) + '</span>' : '');
-          const sellCell = (p.buy_price_max ? fmt(p.buy_price_max) : nd) + (sellDate && p.buy_price_max ? '<span class="amt-data">' + esc(sellDate) + '</span>' : '');
-          return '<td>' + esc(p.city) + (isBlackMarket ? ' <span class="etiqueta">' + esc(t('buyOnly')) + '</span>' : '') + '</td>' +
-            '<td>' + esc(qualLabel) + '</td>' +
-            '<td class="numero">' + buyCell + '</td>' +
-            '<td class="numero">' + sellCell + '</td>';
+          const soCompra = p.city === 'Black Market';
+          return '<td>' + esc(p.city) + (soCompra ? ' <span class="etiqueta">' + esc(t('buyOnly')) + '</span>' : '') + '</td>' +
+            '<td>' + esc(QUALITY_LABELS[lang][p.quality]) + '</td>' +
+            '<td class="numero">' + (p.sellMin && !soCompra ? fmt(p.sellMin) + idadeHtml(p.sellMinDate) : nd) + '</td>' +
+            '<td class="numero">' + (p.buyMax ? fmt(p.buyMax) + idadeHtml(p.buyMaxDate) : nd) + '</td>';
         });
       priceHtml = tabelaHtml([
         { label: t('priceColCity') }, { label: t('priceColQuality') },
@@ -617,29 +627,16 @@ async function loadHistory() {
   try {
     const res = await fetch('/api/item-history?' + params.toString());
     const data = await res.json();
-    const byCity = {};
-    (data.status === 'ok' ? data.history : []).forEach(function (entry) {
-      if (!entry.data || !entry.data.length) return;
-      let totalCount = 0;
-      let weightedPriceSum = 0;
-      entry.data.forEach(function (d) {
-        totalCount += d.item_count;
-        weightedPriceSum += d.avg_price * d.item_count;
-      });
-      if (totalCount === 0) return;
-      byCity[entry.location] = { count: totalCount, avgPrice: Math.round(weightedPriceSum / totalCount) };
-    });
-    const cities = Object.keys(byCity);
-    if (cities.length === 0) {
+    if (data.status === 'error') {
+      historyArea.innerHTML = alertaHtml('aviso', t('noDataTitle'), t('noData'));
+    } else if (!data.cities.length) {
       historyArea.innerHTML = vazioHtml('chart-dots', t('historyNoDataTitle'), t('historyNoData'));
     } else {
-      const rows = cities.sort().map(function (city) {
-        const c = byCity[city];
-        return '<td>' + esc(city) + '</td><td class="numero">' + fmt(c.count) + '</td><td class="numero">' + fmt(c.avgPrice) + '</td>';
-      });
       historyArea.innerHTML = tabelaHtml([
         { label: t('historyColCity') }, { label: t('historyColSold'), num: true }, { label: t('historyColAvg'), num: true }
-      ], rows);
+      ], data.cities.map(function (c) {
+        return '<td>' + esc(c.city) + '</td><td class="numero">' + fmt(c.qty) + '</td><td class="numero">' + fmt(c.avgPrice) + '</td>';
+      }));
     }
   } catch (e) {
     historyArea.innerHTML = alertaHtml('erro', t('backendErrorTitle'), t('backendError'));
@@ -818,6 +815,6 @@ function renderIslandsGuide() {
   mostrarVista();
   applyLanguage();
   await connectToBackend();
-  pollNatsStatus();
+  mostrarVersao();
   setInterval(pollNatsStatus, 10000);
 })();

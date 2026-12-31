@@ -2,6 +2,9 @@ const express = require('express');
 const fs = require('fs');
 const path = require('path');
 const natsClient = require('./natsClient');
+const { BLACK_MARKET, evaluateRoute } = require('./trade');
+const { CITIES, ALL_LOCATIONS, createClient, quoteKey, summarize } = require('./aodp');
+const { version } = require('./package.json');
 
 const PORT = process.env.PORT || 4000;
 const DEFAULT_REGION = process.env.REGION || 'west'; // west = Americas, europe = Europe, east = Asia
@@ -11,12 +14,6 @@ const CATALOG_FILE = path.join(DATA_DIR, 'catalog_v2.json');
 const ITEMS_URL = 'https://raw.githubusercontent.com/ao-data/ao-bin-dumps/master/formatted/items.json';
 
 const REGIONS = ['west', 'europe', 'east'];
-const CITIES = ['Caerleon', 'Bridgewatch', 'Fort Sterling', 'Lymhurst', 'Martlock', 'Thetford', 'Brecilien'];
-// Black Market is tracked by AODP as its own location, separate from the regular
-// Caerleon market. It only ever has BUY orders (NPCs buying PvE loot from players),
-// never sell orders, so it can only be a sell destination, never a buy source.
-const SELL_ONLY_LOCATIONS = ['Black Market'];
-const ALL_LOCATIONS = CITIES.concat(SELL_ONLY_LOCATIONS);
 
 const EXCLUDE_RE = [
   /^DEBUG_/, /^GVGSEASONREWARD/, /^HELLGATE_/, /^QUESTITEM/, /^UNIQUE_/, /^LABOURER/, /^HIDEOUT/, /^ROAD_/,
@@ -30,7 +27,7 @@ const CAT_RULES = [
   [/^(MAIN_|2H_|OFF_)/, 'weapons'],
   [/^(HEAD_|ARMOR_|SHOES_)/, 'armor'],
   [/^(BAG|CAPE)/, 'bagcape'],
-  [/^(WOOD|ORE|FIBER|HIDE|ROCK|PLANKS|METALBAR|CLOTH|LEATHER|STONEBLOCK)$/, 'resources'],
+  [/^(WOOD|ORE|FIBER|HIDE|ROCK|PLANKS|METALBAR|CLOTH|LEATHER|STONEBLOCK)(_LEVEL[1-4])?$/, 'resources'],
   [/^POTION_/, 'food'],
   [/^MEAL_/, 'food'],
   [/^FISH_/, 'food'],
@@ -102,46 +99,13 @@ async function loadCatalog() {
   }
 }
 
-async function fetchPricesInBatches(ids, qualities, region) {
-  const batchSize = 80;
-  const batches = [];
-  for (let i = 0; i < ids.length; i += batchSize) batches.push(ids.slice(i, i + batchSize));
+const aodp = createClient();
+const HOUR = 3600 * 1000;
+const DAY = 24 * HOUR;
 
-  const results = [];
-  const concurrency = 8;
-  let index = 0;
-
-  async function worker() {
-    while (index < batches.length) {
-      const my = index++;
-      const batch = batches[my];
-      const url = 'https://' + region + '.albion-online-data.com/api/v2/stats/prices/' +
-        batch.join(',') + '.json?locations=' + encodeURIComponent(ALL_LOCATIONS.join(',')) + '&qualities=' + qualities.join(',');
-      try {
-        const res = await fetch(url);
-        if (res.ok) {
-          const data = await res.json();
-          results.push(...data);
-        }
-      } catch (e) {
-        console.warn('Batch fetch failed:', e.message);
-      }
-    }
-  }
-
-  const workers = [];
-  for (let i = 0; i < Math.min(concurrency, batches.length); i++) workers.push(worker());
-  await Promise.all(workers);
-  return results;
-}
-
-function buildItemList(categories, includeEnchanted) {
-  const allCats = categories.length === 0;
-  return CATALOG.filter((it) => {
-    if (!allCats && !categories.includes(it.cat)) return false;
-    if (!includeEnchanted && it.ench > 0) return false;
-    return true;
-  });
+function buildItemList({ categories, includeEnchanted, tiers }) {
+  return CATALOG.filter((it) => (!categories.length || categories.includes(it.cat)) &&
+    (includeEnchanted || it.ench === 0) && (!tiers.length || tiers.includes(it.tier)));
 }
 
 // categories query param: "ALL" or a comma-separated list of category keys.
@@ -159,6 +123,25 @@ function parseRegion(req) {
   return REGIONS.includes(r) ? r : DEFAULT_REGION;
 }
 
+function parseTiers(req) {
+  return String(req.query.tiers || '').split(',').map(Number).filter((t) => t >= 1 && t <= 8);
+}
+
+function parseNumber(value, max) {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? Math.min(n, max) : 0;
+}
+
+// How the player trades: decides which prices are read and which fees are paid.
+function parseTradeOptions(req) {
+  return {
+    premium: req.query.premium !== 'false',
+    buyMode: req.query.buyMode === 'order' ? 'order' : 'instant',
+    sellMode: req.query.sellMode === 'order' ? 'order' : 'instant',
+    transportPct: parseNumber(req.query.transport, 100)
+  };
+}
+
 // sellCities query param: "ALL" or a comma-separated list of city names.
 // Returns the resolved list of destination cities (buyCity excluded).
 function parseSellCities(req, buyCity) {
@@ -170,78 +153,6 @@ function parseSellCities(req, buyCity) {
   return requested.filter((c) => c !== buyCity);
 }
 
-function fmtDate(d) {
-  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-}
-
-async function fetchHistoryInBatches(ids, region, days) {
-  const batchSize = 60;
-  const batches = [];
-  for (let i = 0; i < ids.length; i += batchSize) batches.push(ids.slice(i, i + batchSize));
-
-  const end = new Date();
-  const start = new Date();
-  start.setDate(start.getDate() - days);
-
-  const results = [];
-  const concurrency = 8;
-  let index = 0;
-
-  async function worker() {
-    while (index < batches.length) {
-      const my = index++;
-      const batch = batches[my];
-      const url = 'https://' + region + '.albion-online-data.com/api/v2/stats/history/' +
-        batch.join(',') + '.json?locations=' + encodeURIComponent(ALL_LOCATIONS.join(',')) +
-        '&qualities=1&time-scale=24&date=' + fmtDate(start) + '&end_date=' + fmtDate(end);
-      try {
-        const res = await fetch(url);
-        if (res.ok) {
-          const data = await res.json();
-          results.push(...data);
-        }
-      } catch (e) {
-        console.warn('History batch fetch failed:', e.message);
-      }
-    }
-  }
-
-  const workers = [];
-  for (let i = 0; i < Math.min(concurrency, batches.length); i++) workers.push(worker());
-  await Promise.all(workers);
-  return results;
-}
-
-// Attaches a `volume24h: { qty, avgPrice } | null` field to each opportunity,
-// based on sales in its destination city over the last 24h. Only called for
-// the (already sorted + capped) list that will actually be returned, to
-// avoid an unbounded number of extra API calls.
-async function attachVolume24h(opportunities, region) {
-  const uniqueIds = [...new Set(opportunities.map((o) => o.id))];
-  if (uniqueIds.length === 0) return opportunities;
-
-  const history = await fetchHistoryInBatches(uniqueIds, region, 1);
-  const byItemCity = {}; // itemId -> city -> { qty, weightedSum }
-  history.forEach((row) => {
-    if (!row.data || row.data.length === 0) return;
-    let qty = 0;
-    let weightedSum = 0;
-    row.data.forEach((d) => {
-      qty += d.item_count;
-      weightedSum += d.avg_price * d.item_count;
-    });
-    if (qty === 0) return;
-    if (!byItemCity[row.item_id]) byItemCity[row.item_id] = {};
-    byItemCity[row.item_id][row.location] = { qty, avgPrice: Math.round(weightedSum / qty) };
-  });
-
-  opportunities.forEach((o) => {
-    const v = byItemCity[o.id] && byItemCity[o.id][o.destCity];
-    o.volume24h = v || null;
-  });
-  return opportunities;
-}
-
 // Real crafting requirements, valid tier ranges, and real item/resource
 // names, extracted directly from the game's own items.xml + items.json
 // (ao-data/ao-bin-dumps). Quantities are identical at every valid tier —
@@ -250,8 +161,28 @@ async function attachVolume24h(opportunities, region) {
 // named faction variants (Mistpiercer, Wailing Bow, Bow of Badon, ...).
 const CRAFT_GROUPS = require('./craftGroups.json');
 
-const opportunityCache = new Map(); // key -> { at, payload }
-const OPP_CACHE_TTL_MS = 30 * 1000;
+// A price this many times away from the 7 day average is probably bait or a typo.
+const ODD_PRICE_FACTOR = 2;
+const CANDIDATES = 600; // routes that get sales history before the final cut
+const MAX_ROUTES = 100;
+
+// Adds what sold in the destination city and flags prices far from the usual one.
+async function attachSales(routes, region) {
+  const ids = [...new Set(routes.map((r) => r.id))];
+  const qualities = [...new Set(routes.map((r) => r.quality))].sort();
+  const { data } = await aodp.getHistory(ids, qualities, region, 7);
+  const now = Date.now();
+  routes.forEach((r) => {
+    const byCity = data.get(r.id);
+    const series = (city) => byCity && byCity.get(quoteKey(city, r.quality));
+    const week = summarize(series(r.destCity), now - 7 * DAY);
+    const originWeek = summarize(series(r.buyCity), now - 7 * DAY);
+    r.volume24h = summarize(series(r.destCity), now - DAY);
+    r.volumeWeek = week && { perDay: Math.round(week.qty / 7 * 10) / 10, avgPrice: week.avgPrice };
+    r.oddSell = !!week && r.sellPrice > week.avgPrice * ODD_PRICE_FACTOR;
+    r.oddBuy = !!originWeek && r.buyCost * ODD_PRICE_FACTOR < originWeek.avgPrice;
+  });
+}
 
 const app = express();
 app.use((req, res, next) => {
@@ -260,7 +191,7 @@ app.use((req, res, next) => {
 });
 
 app.get('/api/health', (req, res) => {
-  res.json({ ok: true, catalogReady, catalogItems: CATALOG.length, catalogLoadedAt, regions: REGIONS });
+  res.json({ ok: true, version, catalogReady, catalogItems: CATALOG.length, catalogLoadedAt, regions: REGIONS });
 });
 
 app.get('/api/categories', (req, res) => {
@@ -290,30 +221,44 @@ app.get('/api/search-items', (req, res) => {
   res.json({ results: scored.slice(0, 25).map((s) => s.it) });
 });
 
+function findItem(req) {
+  const id = String(req.query.id || '');
+  return CATALOG.find((it) => it.id === id);
+}
+
 app.get('/api/item-prices', async (req, res) => {
   if (!catalogReady) return res.status(503).json({ status: 'catalog_not_ready' });
-  const id = String(req.query.id || '');
-  const item = CATALOG.find((it) => it.id === id);
+  const item = findItem(req);
   if (!item) return res.status(404).json({ status: 'unknown_item' });
 
   const region = parseRegion(req);
-  const includeQualities = req.query.qualities === 'true';
-  const qualities = includeQualities ? [1, 2, 3, 4, 5] : [1];
+  const options = parseTradeOptions(req);
+  const qualities = req.query.qualities === 'true' ? [1, 2, 3, 4, 5] : [1];
+  const { data, failed } = await aodp.getPrices([item.id], qualities, region);
+  if (failed) return res.json({ status: 'api_unavailable', item, prices: [], routes: [] });
 
-  const data = await fetchPricesInBatches([id], qualities, region);
-  res.json({ status: data.length ? 'ok' : 'no_data', item, prices: data });
+  const quotes = data.get(item.id);
+  const prices = [];
+  const routes = [];
+  qualities.forEach((quality) => {
+    ALL_LOCATIONS.forEach((city) => {
+      const quote = quotes.get(quoteKey(city, quality));
+      if (quote) prices.push({ city, quality, ...quote });
+      if (city === BLACK_MARKET) return;
+      ALL_LOCATIONS.forEach((dest) => {
+        const route = evaluateRoute(quote, quotes.get(quoteKey(dest, quality)), city, dest, options);
+        if (route && route.profit > 0) routes.push({ quality, ...route });
+      });
+    });
+  });
+  routes.sort((a, b) => b.profit - a.profit);
+  res.json({ status: prices.length ? 'ok' : 'no_data', item, prices, routes: routes.slice(0, 5) });
 });
 
 app.get('/api/opportunities', async (req, res) => {
   if (!catalogReady) return res.status(503).json({ status: 'catalog_not_ready' });
 
-  const includeEnchanted = req.query.enchanted === 'true';
-  const includeQualities = req.query.qualities === 'true';
   const buyCity = String(req.query.buyCity || '');
-  const region = parseRegion(req);
-  const qualities = includeQualities ? [1, 2, 3, 4, 5] : [1];
-  const useLiveNats = USE_NATS && req.query.liveNats === 'true';
-
   if (!CITIES.includes(buyCity)) return res.status(400).json({ status: 'invalid_buy_city' });
   const sellCities = parseSellCities(req, buyCity);
   if (sellCities.error) return res.status(400).json({ status: 'invalid_sell_city', invalid: sellCities.error });
@@ -321,95 +266,75 @@ app.get('/api/opportunities', async (req, res) => {
   const categories = parseCategories(req);
   if (categories.error) return res.status(400).json({ status: 'invalid_category', invalid: categories.error });
 
-  const cacheKey = JSON.stringify({ categories, includeEnchanted, includeQualities, buyCity, sellCities, region, useLiveNats });
-  const cached = opportunityCache.get(cacheKey);
-  if (cached && Date.now() - cached.at < OPP_CACHE_TTL_MS) {
-    return res.json(cached.payload);
-  }
+  const region = parseRegion(req);
+  const options = parseTradeOptions(req);
+  const qualities = req.query.qualities === 'true' ? [1, 2, 3, 4, 5] : [1];
+  const useLive = USE_NATS && req.query.liveNats === 'true';
+  const maxAgeMs = parseNumber(req.query.maxAge, 24) * HOUR;
+  const minProfit = parseNumber(req.query.minProfit, 1e9);
+  const minVolume = parseNumber(req.query.minVolume, 1e6);
+  const sortBy = req.query.sort === 'pct' ? 'pct' : 'profit';
 
-  const items = buildItemList(categories, includeEnchanted);
+  const items = buildItemList({ categories, includeEnchanted: req.query.enchanted === 'true', tiers: parseTiers(req) });
   if (items.length === 0) return res.json({ status: 'no_items', opportunities: [] });
 
-  const ids = items.map((it) => it.id);
-  const data = await fetchPricesInBatches(ids, qualities, region);
+  const { data, failed } = await aodp.getPrices(items.map((it) => it.id), qualities, region);
+  if (failed === items.length) return res.json({ status: 'api_unavailable', opportunities: [] });
 
-  const byItem = {};
-  data.forEach((row) => {
-    if (!byItem[row.item_id]) byItem[row.item_id] = {};
-    if (!byItem[row.item_id][row.city]) byItem[row.item_id][row.city] = {};
-    byItem[row.item_id][row.city][row.quality] = row;
-  });
-
-  const opportunities = [];
+  let priceCount = 0;
+  const routes = [];
   items.forEach((it) => {
-    const byCity = byItem[it.id];
-    qualities.forEach((q) => {
-      const restOrigin = byCity && byCity[buyCity] && byCity[buyCity][q];
-      const natsOrigin = useLiveNats ? natsClient.bestPrices(it.id, buyCity, q, region) : { sellMin: null, buyMax: null };
-      const buyLive = natsOrigin.sellMin != null && natsOrigin.sellMin > 0;
-      const buyCost = buyLive ? natsOrigin.sellMin : (restOrigin ? restOrigin.sell_price_min : null);
-      if (!buyCost || buyCost <= 0) return;
-
+    const quotes = data.get(it.id) || new Map();
+    priceCount += quotes.size;
+    qualities.forEach((quality) => {
+      const quoteAt = (city) => {
+        const rest = quotes.get(quoteKey(city, quality));
+        return useLive ? natsClient.mergeQuotes(rest, natsClient.liveQuote(it.id, city, quality, region)) : rest;
+      };
+      const origin = quoteAt(buyCity);
+      if (!origin) return;
       sellCities.forEach((sellCity) => {
-        const restDest = byCity && byCity[sellCity] && byCity[sellCity][q];
-        const natsDest = useLiveNats ? natsClient.bestPrices(it.id, sellCity, q, region) : { sellMin: null, buyMax: null };
-        const sellLive = natsDest.buyMax != null && natsDest.buyMax > 0;
-        const sellPrice = sellLive ? natsDest.buyMax : (restDest ? restDest.buy_price_max : null);
-        if (sellPrice && sellPrice > buyCost) {
-          const profit = sellPrice - buyCost;
-          opportunities.push({
-            id: it.id, quality: q, en: it.en, pt: it.pt,
-            buyCost, destCity: sellCity, sellPrice,
-            profit, pct: profit / buyCost * 100,
-            buyCostDate: buyLive ? null : (restOrigin && restOrigin.sell_price_min_date) || null,
-            sellPriceDate: sellLive ? null : (restDest && restDest.buy_price_max_date) || null,
-            buyLive, sellLive
-          });
-        }
+        const route = evaluateRoute(origin, quoteAt(sellCity), buyCity, sellCity, options);
+        if (!route || route.profit <= 0 || route.profit < minProfit) return;
+        if (maxAgeMs && !(route.ageMs !== null && route.ageMs <= maxAgeMs)) return;
+        routes.push({ id: it.id, tier: it.tier, ench: it.ench, en: it.en, pt: it.pt, quality, ...route });
       });
     });
   });
 
-  opportunities.sort((a, b) => b.profit - a.profit);
-  const top = opportunities.slice(0, 60);
-  if (top.length > 0) await attachVolume24h(top, region);
+  routes.sort((a, b) => b[sortBy] - a[sortBy]);
+  let top = routes.slice(0, CANDIDATES);
+  if (top.length) await attachSales(top, region);
+  const beforeOdd = top.length;
+  if (req.query.showOdd !== 'true') top = top.filter((r) => !r.oddSell && !r.oddBuy);
+  const oddHidden = beforeOdd - top.length;
+  if (minVolume) top = top.filter((r) => r.volumeWeek && r.volumeWeek.perDay >= minVolume);
 
-  const payload = {
-    status: top.length ? 'ok' : 'no_opportunities',
-    dataCount: data.length,
-    natsStatus: USE_NATS ? natsClient.status()[region] : null,
-    opportunities: top
-  };
-  opportunityCache.set(cacheKey, { at: Date.now(), payload });
-  res.json(payload);
+  res.json({
+    status: top.length ? 'ok' : (priceCount ? 'no_opportunities' : 'no_data'),
+    dataCount: priceCount,
+    totalRoutes: routes.length,
+    oddHidden,
+    failedItems: failed,
+    itemCount: items.length,
+    opportunities: top.slice(0, MAX_ROUTES)
+  });
 });
 
 app.get('/api/item-history', async (req, res) => {
   if (!catalogReady) return res.status(503).json({ status: 'catalog_not_ready' });
-  const id = String(req.query.id || '');
-  const item = CATALOG.find((it) => it.id === id);
+  const item = findItem(req);
   if (!item) return res.status(404).json({ status: 'unknown_item' });
 
-  const region = parseRegion(req);
-  const days = Math.min(90, Math.max(1, parseInt(req.query.days, 10) || 7));
-
-  const end = new Date();
-  const start = new Date();
-  start.setDate(start.getDate() - days);
-  const fmt = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-
-  const url = 'https://' + region + '.albion-online-data.com/api/v2/stats/history/' + encodeURIComponent(id) + '.json?locations=' +
-    encodeURIComponent(ALL_LOCATIONS.join(',')) + '&qualities=1&time-scale=24&date=' + fmt(start) + '&end_date=' + fmt(end);
-
-  try {
-    const r = await fetch(url);
-    if (!r.ok) return res.json({ status: 'no_data', history: [] });
-    const data = await r.json();
-    res.json({ status: data.length ? 'ok' : 'no_data', history: data });
-  } catch (e) {
-    console.warn('History fetch failed:', e.message);
-    res.json({ status: 'error', history: [] });
-  }
+  const days = Math.min(30, Math.max(1, parseInt(req.query.days, 10) || 7));
+  const { data, failed } = await aodp.getHistory([item.id], [1], parseRegion(req), days);
+  if (failed) return res.json({ status: 'error', cities: [] });
+  const since = Date.now() - days * DAY;
+  const cities = ALL_LOCATIONS.map((city) => {
+    const points = (data.get(item.id).get(quoteKey(city, 1)) || []).filter((p) => p.at >= since);
+    return { city, points, ...summarize(points, since) };
+  }).filter((c) => c.qty);
+  res.json({ status: cities.length ? 'ok' : 'no_data', cities });
 });
 
 // The 5 base refined materials get a genuinely different name per tier (not
@@ -494,5 +419,5 @@ app.get('/api/nats-status', (req, res) => {
 app.listen(PORT, () => {
   console.log('Albion market backend listening on port ' + PORT);
   loadCatalog();
-  if (USE_NATS) natsClient.start(REGIONS);
+  if (USE_NATS) natsClient.start();
 });
