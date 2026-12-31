@@ -29,7 +29,7 @@ Rodar só `make` mostra essa lista.
 ## Estrutura
 
 ```
-albion-market-tool/
+AlbionMarketTool/
 ├── docker-compose.yml      2 serviços: backend (Node) e web (nginx)
 ├── Makefile
 ├── Dockerfile              imagem do frontend (nginx)

@@ -6,12 +6,12 @@ Documento de contexto para retomar este projeto em uma nova conversa. Cobre o qu
 
 Ferramenta web self-hosted (Docker) para o jogo Albion Online: encontra oportunidades de lucro no mercado, consulta preço de itens específicos, e serve como guia de crafting e de ilhas. Roda inteiramente em containers próprios do usuário, sem depender de site de terceiros.
 
-Repositório: `https://github.com/AndrExAgris/Albion_market_tool`
+Repositório: `https://github.com/AndrExAgris/AlbionMarketTool`
 
 ## Arquitetura
 
 ```
-Albion_market_tool/
+AlbionMarketTool/
 ├── docker-compose.yml       # 2 serviços: backend + web (nginx)
 ├── Makefile                 # up / down / restart / clean / update / logs / status
 ├── Dockerfile               # build do frontend (nginx): HTML, app.css e open-design/
