@@ -4,6 +4,7 @@ const path = require('path');
 const natsClient = require('./natsClient');
 const { BLACK_MARKET, evaluateRoute, oddPrices } = require('./trade');
 const { CITIES, ALL_LOCATIONS, createClient, quoteKey, summarize } = require('./aodp');
+const { searchItems } = require('./search');
 const { version } = require('./package.json');
 
 const PORT = process.env.PORT || 4000;
@@ -199,22 +200,8 @@ app.get('/api/categories', (req, res) => {
 
 app.get('/api/search-items', (req, res) => {
   if (!catalogReady) return res.status(503).json({ ready: false, results: [] });
-  const q = String(req.query.q || '').trim().toLowerCase();
-  if (q.length < 2) return res.json({ results: [] });
-
-  const scored = [];
-  for (const it of CATALOG) {
-    const en = it.en.toLowerCase();
-    const pt = it.pt.toLowerCase();
-    let score;
-    if (en.startsWith(q) || pt.startsWith(q)) score = 0;
-    else if (en.includes(q) || pt.includes(q)) score = 1;
-    else if (it.id.toLowerCase().includes(q)) score = 2;
-    else continue;
-    scored.push({ it, score });
-  }
-  scored.sort((a, b) => a.score - b.score || a.it.tier - b.it.tier || a.it.en.localeCompare(b.it.en));
-  res.json({ results: scored.slice(0, 25).map((s) => s.it) });
+  const q = String(req.query.q || '').trim();
+  res.json({ results: q.length < 2 ? [] : searchItems(CATALOG, q) });
 });
 
 function findItem(req) {

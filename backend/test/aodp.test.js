@@ -64,3 +64,24 @@ test('history summary weights the price by quantity and respects the window', ()
   assert.equal(summarize(points, 30), null);
   assert.equal(summarize(undefined, 0), null);
 });
+
+test('bulk searches leave room for single item requests', () => {
+  const l = createLimiter([{ max: 3, windowMs: 1000 }], () => 0);
+  assert.equal(l.tryAcquire(2), 0);
+  assert.ok(l.tryAcquire(2) > 0);
+  assert.equal(l.tryAcquire(), 0);
+});
+
+test('when the API refuses, recent answers are reused and old ones are not', async () => {
+  let t = 0;
+  let up = true;
+  const c = createClient({ now: () => t, fetchImpl: async () => (up ? okRes([row('A', 'Martlock', 10, 5)]) : { ok: false, status: 404, headers: new Headers() }) });
+  await c.getPrices(['A'], [1], 'west');
+  up = false;
+  t = 10 * 60 * 1000;
+  const reused = await c.getPrices(['A'], [1], 'west');
+  assert.equal(reused.failed, 0);
+  assert.equal(reused.data.get('A').get('Martlock|1').sellMin, 10);
+  t = 40 * 60 * 1000;
+  assert.equal((await c.getPrices(['A'], [1], 'west')).failed, 1);
+});

@@ -239,7 +239,8 @@ button.amt-escolha-craft {
 }
 /* Tabelas do item, do craft e das ilhas: títulos quebram e as margens encolhem para os números caberem */
 @media (max-width: 40rem) {
-  .amt-vista.conteudo .tabela :is(th, td) { padding-inline: var(--e-2); overflow-wrap: anywhere; }
+  .amt-vista.conteudo .tabela :is(th, td) { padding-inline: var(--e-2); }
+  #craftCityArea td, #farmCityArea td { font-size: var(--tamanho-ui-pequeno); }
   .amt-vista.conteudo .tabela th { white-space: normal; vertical-align: bottom; }
   .amt-mini { width: 4.5rem; }
 }

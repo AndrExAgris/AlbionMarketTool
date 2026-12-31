@@ -202,7 +202,11 @@ function mostrarVista() {
   vistaAtual = v;
   document.querySelectorAll('.amt-vista').forEach(function (s) { s.hidden = s.dataset.vista !== v; });
   document.querySelectorAll('#navPrincipal .aba').forEach(function (a) {
-    if (a.dataset.vista === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    if (a.dataset.vista === v) {
+      a.setAttribute('aria-current', 'page');
+      const barra = a.parentElement; // no celular a barra rola: deixa a aba aberta à vista
+      if (a.offsetLeft < barra.scrollLeft || a.offsetLeft + a.offsetWidth > barra.scrollLeft + barra.clientWidth) barra.scrollLeft = a.offsetLeft - 16;
+    } else a.removeAttribute('aria-current');
   });
   const nomes = { explorador: 'marketExplorer', item: 'itemSearch', craft: 'craftingGuide', ilhas: 'islandsTab' };
   document.title = t(nomes[v]) + ' · Albion Market Tool';
@@ -628,7 +632,7 @@ searchInput.addEventListener('input', function () {
     try {
       const res = await fetch('/api/search-items?q=' + encodeURIComponent(q));
       const data = await res.json();
-      renderSearchDropdown(data.results || []);
+      if (searchInput.value.trim() === q) renderSearchDropdown(data.results || []);
     } catch (e) { /* a próxima tecla tenta de novo */ }
   }, 300);
 });
@@ -637,6 +641,9 @@ searchInput.addEventListener('keydown', function (e) {
   if (e.key === 'ArrowDown') {
     const primeiro = searchDropdown.querySelector('.amt-sugestao');
     if (primeiro && !searchDropdown.hidden) { e.preventDefault(); primeiro.focus(); }
+  } else if (e.key === 'Enter') {
+    const primeiro = searchDropdown.querySelector('.amt-sugestao');
+    if (primeiro && !searchDropdown.hidden) { e.preventDefault(); selectItem(primeiro.dataset.id); }
   } else if (e.key === 'Escape') {
     searchDropdown.hidden = true;
   }

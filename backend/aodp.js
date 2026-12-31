@@ -15,7 +15,11 @@ const PRICE_TTL_MS = 3 * 60 * 1000; // the API itself groups prices in 5 minute 
 const HISTORY_TTL_MS = 15 * 60 * 1000;
 // Published limits are 180/min and 300/5min; stay a little below them.
 const LIMITS = [{ max: 170, windowMs: 60 * 1000 }, { max: 290, windowMs: 5 * 60 * 1000 }];
+// Calls that big searches leave free, so that opening one item always works.
+const BULK_RESERVE = 25;
 const MAX_WAIT_MS = 25 * 1000;
+// When the API refuses, older answers are better than none: every price shows its own age.
+const STALE_MS = 30 * 60 * 1000;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -24,14 +28,15 @@ function createLimiter(limits, now = Date.now) {
   let blockedUntil = 0;
   return {
     // Reserves a slot and returns 0, or returns how many ms to wait.
-    tryAcquire() {
+    tryAcquire(reserve = 0) {
       const t = now();
       const longest = Math.max(...limits.map((l) => l.windowMs));
       sent = sent.filter((s) => t - s < longest);
       let wait = Math.max(0, blockedUntil - t);
       limits.forEach((l) => {
         const inWindow = sent.filter((s) => t - s < l.windowMs);
-        if (inWindow.length >= l.max) wait = Math.max(wait, inWindow[inWindow.length - l.max] + l.windowMs - t);
+        const max = l.max - reserve;
+        if (inWindow.length >= max) wait = Math.max(wait, inWindow[inWindow.length - max] + l.windowMs - t);
       });
       if (wait === 0) sent.push(t);
       return wait;
@@ -73,15 +78,15 @@ function rowToQuote(row) {
 
 const quoteKey = (city, quality) => city + '|' + quality;
 
-function createClient({ fetchImpl = (...a) => fetch(...a), limiter = createLimiter(LIMITS), maxWaitMs = MAX_WAIT_MS } = {}) {
+function createClient({ fetchImpl = (...a) => fetch(...a), limiter = createLimiter(LIMITS), maxWaitMs = MAX_WAIT_MS, now: clock = Date.now } = {}) {
   // region -> itemId -> { at, qualities, value }
   const prices = new Map();
   const histories = new Map();
 
-  async function getJson(url, deadline) {
+  async function getJson(url, deadline, reserve) {
     for (let attempt = 0; attempt < 3; attempt++) {
       let wait;
-      while ((wait = limiter.tryAcquire()) > 0) {
+      while ((wait = limiter.tryAcquire(reserve)) > 0) {
         if (Date.now() + wait > deadline) throw new Error('rate limit');
         await sleep(Math.min(wait, 1000));
       }
@@ -103,36 +108,38 @@ function createClient({ fetchImpl = (...a) => fetch(...a), limiter = createLimit
   }
 
   // Serves fresh items from the cache and fetches the rest in batches.
-  // Returns { data: Map(itemId -> value), failed: number of items without an answer }.
+  // Returns { data: Map(itemId -> value), failed: number of items without any answer }.
   async function cached(store, ttl, region, ids, qualities, buildUrl, parse) {
     if (!store.has(region)) store.set(region, new Map());
     const cache = store.get(region);
-    const now = Date.now();
+    const now = clock();
     const isFresh = (id) => {
       const hit = cache.get(id);
       return hit && now - hit.at < ttl && qualities.every((q) => hit.qualities.includes(q));
     };
     const missing = ids.filter((id) => !isFresh(id));
     const chunks = chunkIds(missing, buildUrl([]).length);
-    const deadline = now + maxWaitMs;
+    const deadline = Date.now() + maxWaitMs;
+    const reserve = chunks.length > 2 ? BULK_RESERVE : 0;
+    const usable = (id) => cache.has(id) && now - cache.get(id).at < STALE_MS;
     let failed = 0;
     let next = 0;
     async function worker() {
       while (next < chunks.length) {
         const chunk = chunks[next++];
         try {
-          const parsed = parse(await getJson(buildUrl(chunk), deadline));
-          const at = Date.now();
+          const parsed = parse(await getJson(buildUrl(chunk), deadline, reserve));
+          const at = clock();
           chunk.forEach((id) => cache.set(id, { at, qualities, value: parsed.get(id) || new Map() }));
         } catch (e) {
-          failed += chunk.length;
+          failed += chunk.filter((id) => !usable(id)).length;
           console.warn('AODP batch failed (' + region + '):', e.message);
         }
       }
     }
     await Promise.all(Array.from({ length: Math.min(CONCURRENCY, chunks.length) }, worker));
     const data = new Map();
-    ids.forEach((id) => { if (cache.has(id) && Date.now() - cache.get(id).at < ttl + TIMEOUT_MS + maxWaitMs) data.set(id, cache.get(id).value); });
+    ids.forEach((id) => { if (usable(id)) data.set(id, cache.get(id).value); });
     return { data, failed };
   }
 
