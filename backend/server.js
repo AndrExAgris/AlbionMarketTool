@@ -167,6 +167,15 @@ const CRAFT_GROUPS = require('./craftGroups.json');
 const CANDIDATES = 600; // routes that get sales history before the final cut
 const MAX_ROUTES = 100;
 
+const best = (routes, key, n) => routes.slice().sort((a, b) => b[key] - a[key]).slice(0, n);
+
+// The daily profit is only known after reading the sales history, so that sort takes
+// candidates from both ends: big profit per item, and big return on cheap items.
+function pickCandidates(routes, sortBy) {
+  if (sortBy !== 'daily') return best(routes, sortBy, CANDIDATES);
+  return [...new Set([...best(routes, 'profit', CANDIDATES / 2), ...best(routes, 'pct', CANDIDATES / 2)])];
+}
+
 // Adds what sold in the destination city and flags prices far from the usual one.
 async function attachSales(routes, region) {
   const ids = [...new Set(routes.map((r) => r.id))];
@@ -180,6 +189,7 @@ async function attachSales(routes, region) {
     const originWeek = summarize(series(r.buyCity), now - 7 * DAY);
     r.volume24h = summarize(series(r.destCity), now - DAY);
     r.volumeWeek = week && { perDay: Math.round(week.qty / 7 * 10) / 10, avgPrice: week.avgPrice };
+    r.daily = week ? Math.round(r.profit * r.volumeWeek.perDay) : 0; // ceiling: all the sales of a day
     Object.assign(r, oddPrices({ buyPrice: r.buyCost, sellPrice: r.sellPrice, sellMode: r.sellMode, usualSell: week && week.avgPrice || 0, usualBuy: originWeek && originWeek.avgPrice || 0 }));
   });
 }
@@ -242,7 +252,8 @@ app.get('/api/opportunities', async (req, res) => {
   if (!catalogReady) return res.status(503).json({ status: 'catalog_not_ready' });
 
   const buyCity = String(req.query.buyCity || '');
-  if (!CITIES.includes(buyCity)) return res.status(400).json({ status: 'invalid_buy_city' });
+  const buyCities = buyCity === 'ALL' ? CITIES : [buyCity];
+  if (!buyCities.every((c) => CITIES.includes(c))) return res.status(400).json({ status: 'invalid_buy_city' });
   const sellCities = parseSellCities(req, buyCity);
   if (sellCities.error) return res.status(400).json({ status: 'invalid_sell_city', invalid: sellCities.error });
   if (sellCities.length === 0) return res.status(400).json({ status: 'no_sell_cities' });
@@ -256,7 +267,7 @@ app.get('/api/opportunities', async (req, res) => {
   const maxAgeMs = parseNumber(req.query.maxAge, 24) * HOUR;
   const minProfit = parseNumber(req.query.minProfit, 1e9);
   const minVolume = parseNumber(req.query.minVolume, 1e6);
-  const sortBy = req.query.sort === 'pct' ? 'pct' : 'profit';
+  const sortBy = ['pct', 'daily'].includes(req.query.sort) ? req.query.sort : 'profit';
 
   const items = buildItemList({ categories, includeEnchanted: req.query.enchanted === 'true', tiers: parseTiers(req) });
   if (items.length === 0) return res.json({ status: 'no_items', opportunities: [] });
@@ -270,28 +281,26 @@ app.get('/api/opportunities', async (req, res) => {
     const quotes = data.get(it.id) || new Map();
     priceCount += quotes.size;
     qualities.forEach((quality) => {
-      const quoteAt = (city) => {
+      const quoteAt = new Map(ALL_LOCATIONS.map((city) => {
         const rest = quotes.get(quoteKey(city, quality));
-        return useLive ? natsClient.mergeQuotes(rest, natsClient.liveQuote(it.id, city, quality, region)) : rest;
-      };
-      const origin = quoteAt(buyCity);
-      if (!origin) return;
-      sellCities.forEach((sellCity) => {
-        const route = evaluateRoute(origin, quoteAt(sellCity), buyCity, sellCity, options);
+        return [city, useLive ? natsClient.mergeQuotes(rest, natsClient.liveQuote(it.id, city, quality, region)) : rest];
+      }));
+      buyCities.forEach((from) => sellCities.forEach((to) => {
+        const route = evaluateRoute(quoteAt.get(from), quoteAt.get(to), from, to, options);
         if (!route || route.profit <= 0 || route.profit < minProfit) return;
         if (maxAgeMs && !(route.ageMs !== null && route.ageMs <= maxAgeMs)) return;
         routes.push({ id: it.id, tier: it.tier, ench: it.ench, en: it.en, pt: it.pt, quality, ...route });
-      });
+      }));
     });
   });
 
-  routes.sort((a, b) => b[sortBy] - a[sortBy]);
-  let top = routes.slice(0, CANDIDATES);
+  let top = pickCandidates(routes, sortBy);
   if (top.length) await attachSales(top, region);
   const beforeOdd = top.length;
   if (req.query.showOdd !== 'true') top = top.filter((r) => !r.oddSell && !r.oddBuy);
   const oddHidden = beforeOdd - top.length;
   if (minVolume) top = top.filter((r) => r.volumeWeek && r.volumeWeek.perDay >= minVolume);
+  top.sort((a, b) => b[sortBy] - a[sortBy]);
 
   res.json({
     status: top.length ? 'ok' : (priceCount ? 'no_opportunities' : 'no_data'),

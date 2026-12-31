@@ -132,6 +132,7 @@
 .amt-ordenar .icone { width: 14px; height: 14px; }
 .amt-oportunidades .tabela :is(th, td) { padding-inline: var(--e-3); }
 .amt-receita-preco { margin-top: var(--e-4); }
+.amt-origem { display: block; font-size: var(--tamanho-ui-pequeno); font-weight: 600; }
 .amt-estranho { margin-top: var(--e-1); }
 #results[aria-busy="true"] .amt-oportunidades { opacity: 0.6; }
 .amt-qualidade { display: block; font-size: var(--tamanho-ui-pequeno); color: var(--texto-2); }

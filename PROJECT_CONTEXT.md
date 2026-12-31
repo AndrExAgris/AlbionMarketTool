@@ -51,7 +51,7 @@ AlbionMarketTool/
 ## As 4 vistas (mais Configurações)
 
 ### Explorador
-- `/api/opportunities` faz todas as contas e devolve as 100 melhores rotas, por lucro ou por %. As outras colunas são ordenadas na página.
+- `/api/opportunities` faz todas as contas e devolve as 100 melhores rotas de uma cidade ou de todas, por lucro, por % ou por lucro por dia (lucro por item × vendas por dia no destino, um teto). As outras colunas são ordenadas na página.
 - **Lucro líquido** (`trade.js`): taxa de venda de 4% com premium ou 8% sem; 2,5% a mais em cada ordem criada (ordem de compra ou de venda); custo de transporte em % da compra, informado pelo jogador. Negociar "na hora" pega uma ordem que já existe e não paga os 2,5%. No Black Market a venda é sempre na hora.
 - **Confiança**: idade máxima (vale o preço mais velho da rota), vendas por dia no destino (média de 7 dias) e preços fora do normal escondidos por padrão: venda acima do dobro da média, compra abaixo da metade, ou ordem de venda a mais de 5 vezes a compra quando nada foi vendido.
 - As 600 melhores rotas recebem o histórico de vendas antes do corte final.

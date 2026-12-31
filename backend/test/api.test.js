@@ -65,6 +65,14 @@ test('filters: odd prices, age, volume, profit, tier, cities and category', asyn
   assert.deepEqual(await ids('&transport=30'), ['T4_BAG>Black Market', 'T4_BAG>Lymhurst']);
 });
 
+test('buying anywhere compares every origin, and daily profit counts the sales', async () => {
+  const all = await get('/api/opportunities?buyCity=ALL&enchanted=true');
+  assert.ok(all.opportunities.every((o) => o.buyCity !== o.destCity && o.buyCity !== 'Black Market'));
+  assert.equal(all.opportunities[0].buyCity, 'Martlock');
+  const daily = await search('&sort=daily');
+  assert.deepEqual([daily.opportunities[0].destCity, daily.opportunities[0].daily], ['Lymhurst', 440 * 20]);
+});
+
 test('item page: prices, best routes and history', async () => {
   const r = await get('/api/item-prices?id=T4_BAG&premium=false');
   assert.equal(r.prices.length, 3);

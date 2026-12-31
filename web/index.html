@@ -53,6 +53,7 @@
       <div class="campo">
         <label class="rotulo" for="cidadeCompra" data-i18n="buyCity">Cidade de compra</label>
         <select class="selecao" id="cidadeCompra">
+          <option value="ALL" data-i18n="allCities"></option>
           <option value="Caerleon">Caerleon</option><option value="Bridgewatch">Bridgewatch</option><option value="Fort Sterling">Fort Sterling</option>
           <option value="Lymhurst">Lymhurst</option><option value="Martlock" selected>Martlock</option><option value="Thetford">Thetford</option><option value="Brecilien">Brecilien</option>
         </select>
@@ -127,6 +128,7 @@
         <div class="segmentado" role="radiogroup" aria-labelledby="lblSort">
           <label><input type="radio" name="ordenarPor" value="profit" checked><span data-i18n="sortProfit">Lucro (prata)</span></label>
           <label><input type="radio" name="ordenarPor" value="pct"><span data-i18n="sortPct">Lucro (%)</span></label>
+          <label><input type="radio" name="ordenarPor" value="daily"><span data-i18n="sortDaily"></span></label>
         </div>
       </div>
 

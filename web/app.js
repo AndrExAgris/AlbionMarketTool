@@ -488,18 +488,19 @@ function renderTable(opps) {
     return '<td class="amt-icone-celula">' + imgItem(o.id, o.quality, 'amt-icone-item') + '</td>' +
       '<td class="amt-celula-nome"><a class="amt-nome-item" href="#item/' + esc(encodeURIComponent(o.id)) + '">' + esc(nome) + '</a>' +
       '<span class="amt-qualidade">' + tierLabel(o) + (o.quality > 1 ? ' · ' + esc(QUALITY_LABELS[lang][o.quality]) : '') + '</span></td>' +
-      celula(t('colBuy'), fmt(o.buyCost) + idadeHtml(o.buyCostDate, o.buyLive) + etiquetaEstranho(o.oddBuy), 'numero') +
+      celula(t('colBuy'), (lastFoundCity === 'ALL' ? '<span class="amt-origem">' + esc(o.buyCity) + '</span>' : '') + fmt(o.buyCost) + idadeHtml(o.buyCostDate, o.buyLive) + etiquetaEstranho(o.oddBuy), 'numero') +
       celula(t('colSellAt'), esc(o.destCity)) +
       celula(t('colSell'), fmt(o.sellPrice) + idadeHtml(o.sellPriceDate, o.sellLive) + etiquetaEstranho(o.oddSell), 'numero') +
       celula(t('colProfit'), '<span class="amt-lucro">+' + fmt(o.profit) + '</span><span class="amt-data">' + esc(taxas) + '</span>', 'numero') +
       celula(t('colProfitPct'), '<span class="amt-lucro">' + fmtPct(o.pct) + '</span>', 'numero') +
-      celula(t('colVolume'), vendas, 'numero');
+      celula(t('colVolume'), vendas, 'numero') +
+      celula(t('colDaily'), o.daily ? '<span title="' + esc(t('dailyHint')) + '">' + fmt(o.daily) + '</span>' : '<span class="amt-vazio-celula">' + esc(t('noVolume')) + '</span>', 'numero');
   });
   const resultados = porId('results');
   resultados.innerHTML = tabelaHtml([
     { icon: true }, { label: t('colItem'), ordem: 'item' }, { label: t('colBuy'), num: true, ordem: 'compra' }, { label: t('colSellAt'), ordem: 'destino' },
     { label: t('colSell'), num: true, ordem: 'venda' }, { label: t('colProfit'), num: true, ordem: 'profit' }, { label: t('colProfitPct'), num: true, ordem: 'pct' },
-    { label: t('colVolume'), num: true, ordem: 'vendas' }
+    { label: t('colVolume'), num: true, ordem: 'vendas' }, { label: t('colDaily'), num: true, ordem: 'daily' }
   ], rows, { classe: 'amt-oportunidades', ordem: ordemColuna || valorRadio('ordenarPor'), crescente: ordemColuna !== null && ordemCrescente });
 }
 
@@ -534,9 +535,10 @@ function mostrarOportunidades() {
     });
   }
   const r = ultimaResposta;
+  const cidade = lastFoundCity === 'ALL' ? t('inAllCities') : lastFoundCity;
   const texto = r.totalRoutes - r.oddHidden > opps.length
-    ? t('foundCut', { n: fmt(opps.length), total: fmt(r.totalRoutes - r.oddHidden), city: lastFoundCity })
-    : t('found', { n: fmt(opps.length), city: lastFoundCity });
+    ? t('foundCut', { n: fmt(opps.length), total: fmt(r.totalRoutes - r.oddHidden), city: cidade })
+    : t('found', { n: fmt(opps.length), city: cidade });
   porId('status').innerHTML = linhaStatus('trending-up', texto + (r.oddHidden ? ' ' + t('oddHidden', { n: fmt(r.oddHidden) }) : '')) +
     (r.failedItems ? alertaHtml('aviso', t('partialTitle'), t('partial', { n: fmt(r.failedItems), total: fmt(r.itemCount) })) : '');
   renderTable(opps);
@@ -569,7 +571,7 @@ async function buscarOportunidades() {
   /* Refazendo uma busca, a lista anterior continua na tela até a nova chegar */
   if (!lastAllOpportunities.length) {
     statusEl.innerHTML = linhaStatus('loader-2', t('searching'), true);
-    resultsEl.innerHTML = esqueletoTabela(8, 8);
+    resultsEl.innerHTML = esqueletoTabela(9, 8);
   }
 
   const params = new URLSearchParams(Object.assign(parametrosNegocio(), {
