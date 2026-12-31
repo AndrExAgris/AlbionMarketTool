@@ -63,12 +63,12 @@ const CITY_BONUSES = [
 // Brecilien gets all crops instead of a single one. NONE marks "no bonus".
 const NONE = { key: 'none' };
 const FARM_BONUSES = [
-  { city: 'Lymhurst', crop: 'Carrot, Pumpkin', herb: 'Crenellated Burdock', animal: { en: 'Goose (meat & eggs)', pt: 'Ganso (carne e ovos)' } },
-  { city: 'Bridgewatch', crop: 'Bean, Corn', herb: 'Dragon Teasel', animal: { en: 'Goat (meat & milk)', pt: 'Cabra (carne e leite)' } },
-  { city: 'Martlock', crop: 'Wheat, Potato', herb: 'Elusive Foxglove', animal: { en: 'Cow (meat & milk)', pt: 'Vaca (carne e leite)' } },
-  { city: 'Thetford', crop: 'Cabbage', herb: 'Arcane Agaric, Firetouched Mullein', animal: { en: 'Pork (meat)', pt: 'Porco (carne)' } },
-  { city: 'Fort Sterling', crop: 'Turnip', herb: 'Ghoul Yarrow', animal: { en: 'Chicken (meat & eggs), Sheep (meat & milk)', pt: 'Galinha (carne e ovos), Ovelha (carne e leite)' } },
-  { city: 'Caerleon', crop: NONE, herb: 'Brightleaf Comfrey, Dragon Teasel, Firetouched Mullein', animal: NONE },
+  { city: 'Lymhurst', crop: { en: 'Carrot, Pumpkin', pt: 'Cenoura, Abóbora' }, herb: { en: 'Crenellated Burdock', pt: 'Bardana-crespa' }, animal: { en: 'Goose (meat & eggs)', pt: 'Ganso (carne e ovos)' } },
+  { city: 'Bridgewatch', crop: { en: 'Bean, Corn', pt: 'Feijão, Milho' }, herb: { en: 'Dragon Teasel', pt: 'Cardo-dragão' }, animal: { en: 'Goat (meat & milk)', pt: 'Cabra (carne e leite)' } },
+  { city: 'Martlock', crop: { en: 'Wheat, Potato', pt: 'Trigo, Batata' }, herb: { en: 'Elusive Foxglove', pt: 'Dedaleira-tímida' }, animal: { en: 'Cow (meat & milk)', pt: 'Vaca (carne e leite)' } },
+  { city: 'Thetford', crop: { en: 'Cabbage', pt: 'Repolho' }, herb: { en: 'Arcane Agaric, Firetouched Mullein', pt: 'Agárico-arcano, Verbasco-arredio' }, animal: { en: 'Pork (meat)', pt: 'Porco (carne)' } },
+  { city: 'Fort Sterling', crop: { en: 'Turnip', pt: 'Nabo' }, herb: { en: 'Ghoul Yarrow', pt: 'Milefólio-carniçal' }, animal: { en: 'Chicken (meat & eggs), Sheep (meat & milk)', pt: 'Galinha (carne e ovos), Ovelha (carne e leite)' } },
+  { city: 'Caerleon', crop: NONE, herb: { en: 'Brightleaf Comfrey, Dragon Teasel, Firetouched Mullein', pt: 'Confrei-claro, Cardo-dragão, Verbasco-arredio' }, animal: NONE },
   { city: 'Brecilien', crop: { key: 'allCrops' }, herb: NONE, animal: NONE }
 ];
 
@@ -78,7 +78,7 @@ const FARM_BONUSES = [
 // change with balance patches, so treat as a reference, not gospel.
 const ISLAND_COSTS = {
   firstPersonal: [
-    [1, 20000, 20000], [2, 500000, 520000], [3, 1125000, 1654000],
+    [1, 20000, 20000], [2, 500000, 520000], [3, 1125000, 1645000],
     [4, 1312500, 2957500], [5, 1500000, 4457500], [6, 2000000, 6457500]
   ],
   personal: [
@@ -125,7 +125,6 @@ function t(key, vars) {
   return s;
 }
 function textOf(v) {
-  if (typeof v === 'string') return v;
   if (v && v.key) return t(v.key);
   return v[lang];
 }
@@ -829,12 +828,12 @@ async function loadCraftFamilies() {
 function renderCraftBreadcrumb() {
   const el = document.getElementById('craftBreadcrumb');
   if (pickerLevel === 'group') {
-    el.innerHTML = '<ol><li><span aria-current="page">' + esc(t('craftAllGroups')) + '</span></li></ol>';
+    el.innerHTML = '<ol class="migalhas"><li><span aria-current="page">' + esc(t('craftAllGroups')) + '</span></li></ol>';
     return;
   }
   const group = CRAFT_GROUPS_DATA.find(function (g) { return g.group === selectedGroup; });
   const groupName = group ? group.label[lang] : '';
-  el.innerHTML = '<ol><li><a href="#craft" id="breadcrumbBack">' + esc(t('craftAllGroups')) + '</a></li>' +
+  el.innerHTML = '<ol class="migalhas"><li><a href="#craft" id="breadcrumbBack">' + esc(t('craftAllGroups')) + '</a></li>' +
     '<li><span aria-current="page">' + esc(groupName) + '</span></li></ol>';
   document.getElementById('breadcrumbBack').addEventListener('click', function (e) {
     e.preventDefault();
@@ -921,7 +920,7 @@ async function loadCraftInfo(family, tier) {
     const name = lang === 'pt' ? data.pt : data.en;
     const resourceRows = data.resources.map(function (r) {
       const rName = lang === 'pt' ? r.pt : r.en;
-      return '<li>' + imgItem(r.id, 1, 'amt-icone-pequeno') + '<strong>' + fmt(r.qty) + '×</strong><span>' + esc(rName) + '</span></li>';
+      return '<li>' + imgItem(r.id, 1, 'amt-icone-pequeno') + '<strong>' + fmt(r.qty) + '×</strong><a class="amt-nome-item" href="#item/' + esc(encodeURIComponent(r.id)) + '">' + esc(rName) + '</a></li>';
     }).join('');
     const cidade = data.city
       ? '<span class="etiqueta" data-cor="primaria">' + ico('building') + ' ' + esc(t('craftBonusCity', { city: data.city })) + '</span>'
@@ -930,7 +929,8 @@ async function loadCraftInfo(family, tier) {
     cardArea.innerHTML = '<div class="painel amt-receita">' +
       '<div class="amt-receita-cabecalho">' + imgItem(data.itemId, 1, 'amt-icone-item') +
       '<div><h3>T' + tier + ' ' + esc(name) + '</h3>' + cidade + '</div></div>' +
-      '<ul class="amt-recursos">' + resourceRows + '</ul></div>';
+      '<ul class="amt-recursos">' + resourceRows + '</ul>' +
+      '<p class="amt-receita-preco"><a href="#item/' + esc(encodeURIComponent(data.itemId)) + '">' + esc(t('craftSeePrice')) + '</a></p></div>';
   } catch (e) {
     cardArea.innerHTML = alertaHtml('erro', t('backendErrorTitle'), t('backendError'));
   }
