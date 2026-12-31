@@ -68,7 +68,7 @@ AlbionMarketTool/
 - Cobre armas, armaduras (incluindo variantes de facção Avalon/Hell/Keeper/Morgana/Undead/Fey), bolsas, capas, armadura de coleta, ferramentas de coleta, e móveis (cama/baú/mesa/kit de reparo).
 - **Sem preço**: removido de propósito: quando dependia de preço da API, alguns itens ficavam sem dado e a experiência era inconsistente. Agora é 100% estático (nenhuma chamada externa), então sempre funciona e é instantâneo.
 - Os nomes dos materiais vêm do catálogo, porque mudam em cada tier (Barra de Aço, Barra de Aço Titânio...).
-- Tabela de bônus de cidade por equipamento (+15%, categorias mapeadas pelo atributo `craftingcategory` do XML do jogo).
+- Tabela de bônus de cidade (+40% no refino, +15% no craft), conferida em 31/12/2026 com o `craftingmodifiers.json` do jogo.
 - Excluído por decisão consciente: variantes "Royal" (upgrade de um item craftado + tokens, padrão de receita diferente demais para caber nessa estrutura).
 
 ### Islands

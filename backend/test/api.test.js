@@ -89,6 +89,8 @@ test('bad parameters are refused', async () => {
 
 test('every craft recipe is served for its whole tier range', async () => {
   const { groups } = await get('/api/craft-families');
+  const cityOf = (name) => groups.find((g) => g.group === name).city;
+  assert.deepEqual(['knuckles', 'tools', 'sword', 'furniture'].map(cityOf), ['Caerleon', 'Caerleon', 'Lymhurst', null]);
   for (const v of groups.flatMap((g) => g.variants)) {
     for (const tier of [v.tierMin, v.tierMax]) {
       const r = await get('/api/craft-info?family=' + encodeURIComponent(v.family) + '&tier=' + tier);

@@ -217,7 +217,7 @@ button.amt-escolha-craft {
 .amt-escolha-craft:focus-visible { outline: 2px solid var(--primaria); outline-offset: 2px; }
 
 .amt-tier { display: flex; align-items: center; gap: var(--e-3); margin-bottom: var(--e-4); }
-.amt-tier .campo { width: auto; min-width: 6rem; }
+.amt-tier .selecao { width: auto; min-width: 6rem; }
 .amt-receita { max-width: 40rem; }
 .amt-receita-cabecalho { display: flex; align-items: center; gap: var(--e-4); margin-bottom: var(--e-4); }
 .amt-receita-cabecalho .amt-icone-item { width: 3.5rem; height: 3.5rem; }

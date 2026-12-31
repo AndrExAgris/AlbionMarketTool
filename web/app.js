@@ -41,8 +41,8 @@ const QUALITY_LABELS = {
   en: { 1: 'Normal', 2: 'Good', 3: 'Outstanding', 4: 'Excellent', 5: 'Masterpiece' }
 };
 
-// Refining and gear crafting bonuses per royal city (+15% specialty bonus,
-// confirmed by multiple independent sources). Note: the bonus city for
+// Bonuses per city: +40% for refining and +15% for crafting, from the game's own
+// craftingmodifiers.json (ao-data/ao-bin-dumps). Note: the bonus city for
 // refining a resource does NOT match the resource that naturally spawns
 // around that city; this cross-wiring is intentional game design, forcing
 // resources to be transported between cities.
@@ -52,7 +52,7 @@ const CITY_BONUSES = [
   { city: 'Bridgewatch', refine: { en: 'Rock → Stone Blocks', pt: 'Pedra → Blocos de Pedra' }, gear: { en: 'Crossbow, Dagger, Cursed Staff, Plate Armor, Cloth Shoes', pt: 'Besta, Adaga, Cajado Amaldiçoado, Armadura de Placas, Sandálias de Tecido' } },
   { city: 'Martlock', refine: { en: 'Hide → Leather', pt: 'Couro cru → Couro' }, gear: { en: 'Axe, Quarterstaff, Frost Staff, Plate Boots, all Off-hands', pt: 'Machado, Bo, Cajado de Gelo, Botas de Placas, todos os Off-hands' } },
   { city: 'Thetford', refine: { en: 'Ore → Metal Bars', pt: 'Minério → Barras de Metal' }, gear: { en: 'Mace, Nature Staff, Fire Staff, Leather Armor, Cloth Helmet', pt: 'Maça, Cajado da Natureza, Cajado de Fogo, Armadura de Couro, Capuz de Tecido' } },
-  { city: 'Caerleon', refine: { en: 'No single specialty (central trade hub)', pt: 'Sem especialidade única (centro comercial)' }, gear: { en: 'Gathering gear, tools, food, war gloves', pt: 'Equipamento de coleta, ferramentas, comida, luvas de guerra' } },
+  { city: 'Caerleon', refine: { en: 'No single specialty (central trade hub)', pt: 'Sem especialidade única (centro comercial)' }, gear: { en: 'War Gloves, Shapeshifter Staff, gathering gear, tools, food', pt: 'Luvas de guerra, Cajado Metamorfo, equipamento de coleta, ferramentas, comida' } },
   { city: 'Brecilien', refine: { en: 'Refines everything, no single specialty', pt: 'Refina tudo, sem especialidade única' }, gear: { en: 'Capes, Bags, Potions', pt: 'Capas, Bolsas, Poções' } }
 ];
 
@@ -953,7 +953,7 @@ function renderCraftGuide() {
     return '<td>' + esc(c.city) + '</td><td>' + esc(c.refine[lang]) + '</td><td>' + esc(c.gear[lang]) + '</td>';
   });
   document.getElementById('craftCityArea').innerHTML = tabelaHtml([
-    { label: t('craftColCity') }, { label: t('craftColRefine') + ' (+15%)' }, { label: t('craftColGear') + ' (+15%)' }
+    { label: t('craftColCity') }, { label: t('craftColRefine') + ' (+40%)' }, { label: t('craftColGear') + ' (+15%)' }
   ], cityRows);
 
   if (CRAFT_GROUPS_DATA.length === 0) {
