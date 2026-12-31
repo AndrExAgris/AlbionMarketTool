@@ -399,8 +399,12 @@ app.get('/api/nats-status', (req, res) => {
   res.json({ enabled: USE_NATS, regions: natsClient.status() });
 });
 
-app.listen(PORT, () => {
-  console.log('Albion market backend listening on port ' + PORT);
-  loadCatalog();
-  if (USE_NATS) natsClient.start();
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log('Albion market backend listening on port ' + PORT);
+    loadCatalog();
+    if (USE_NATS) natsClient.start();
+  });
+}
+
+module.exports = { app, loadCatalog };
