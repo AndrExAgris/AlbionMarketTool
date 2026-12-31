@@ -1,7 +1,7 @@
 /* =====================================================================
-   Albion Market Tool · albion.css
+   Albion Market Tool · app.css
    Classes próprias do projeto, por cima do Open Design (tokens.css,
-   bundle.css, open-design.js). Prefixo amt-. Só variáveis do Open Design:
+   open-design.css, open-design.js). Prefixo amt-. Só variáveis do Open Design:
    nenhuma cor, espaço, raio ou família de fonte escrita à mão.
    ===================================================================== */
 
@@ -208,3 +208,7 @@ button.amt-escolha-craft {
 @media (max-width: 30rem) {
   .amt-servidor { display: none; }
 }
+
+/* ---------- Rodapé ---------- */
+.amt-rodape { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--e-2) var(--e-5); padding-block: var(--e-5); color: var(--texto-2); font-size: var(--tamanho-ui-pequeno); }
+.amt-rodape p { margin: 0; }

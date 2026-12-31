@@ -17,7 +17,8 @@ AlbionMarketTool/
 ├── Dockerfile               # build do frontend (nginx): HTML, app.css e open-design/
 ├── nginx.conf               # serve o HTML e faz proxy de /api/ pro backend
 ├── web/
-│   ├── index.html           # frontend, arquivo único (HTML+JS, sem framework)
+│   ├── index.html           # estrutura da página, sem framework
+│   ├── app.js / textos.js   # comportamento / textos pt e en
 │   ├── app.css               # classes próprias do projeto (prefixo amt-), só variáveis do Open Design
 │   └── open-design/          # Open Design, copiado inteiro e sem edição
 ├── README.md
@@ -36,7 +37,7 @@ AlbionMarketTool/
 2. **Feed ao vivo (NATS)**: `nats.albion-online-data.com` nas portas 4222 (Américas)/24222 (Ásia)/34222 (Europa), tópico `marketorders.deduped`, autenticação `public`/`thenewalbiondata`. Opcional (checkbox "Use live NATS feed"), desligado por padrão porque é mais lento.
 3. **Catálogo de itens**: `raw.githubusercontent.com/ao-data/ao-bin-dumps/master/formatted/items.json`: busca uma versão fresca **toda vez que o container sobe** (não só uma vez por semana), com fallback pro cache em disco (`catalog_v2.json`, dentro do volume `catalog-cache`) se a busca falhar.
    - **Atenção**: existe um fork (`broderickhyman/ao-bin-dumps`) que foi usado antes e está desatualizado (~2200 itens a menos). O correto é sempre `ao-data/ao-bin-dumps`.
-4. **Receitas de crafting**: extraídas manualmente (fora do container, num processo local) do `items.xml` **bruto** do mesmo repositório `ao-data/ao-bin-dumps`; o `formatted/items.json` NÃO tem `craftingrequirements`, só o XML bruto tem. Os dados já extraídos estão embutidos como uma constante (`CRAFT_GROUPS`) direto em `server.js`, então o backend não faz nenhuma chamada externa para servir receitas: é tudo estático e instantâneo.
+4. **Receitas de crafting**: extraídas manualmente (fora do container, num processo local) do `items.xml` **bruto** do mesmo repositório `ao-data/ao-bin-dumps`; o `formatted/items.json` NÃO tem `craftingrequirements`, só o XML bruto tem. Os dados já extraídos estão no arquivo `backend/craftGroups.json`, então o backend não faz nenhuma chamada externa para servir receitas: é tudo estático e instantâneo.
 5. **IDs de localização (cidades) do NATS**: vieram de `formatted/world.txt` do mesmo repositório. Cada cidade tem um ID de zona/cidade E um ID de prédio de mercado, que às vezes divergem de qual é usado no tráfego real do NATS. Por segurança, `natsClient.js` mapeia os dois IDs pra mesma cidade (sem risco de colisão, já que cada ID pertence a só uma cidade).
 6. **Bônus de fazenda e custo de ilha**: dados de referência tirados do site da comunidade `albiononlinegrind.com` (não têm fonte oficial em arquivo de dados do jogo).
 
@@ -87,9 +88,9 @@ AlbionMarketTool/
 
 ## Design
 
-O visual segue o **Open Design 2.0**, o sistema de design comum dos projetos do André, do repositório [AndrExAgris/OpenDesign](https://github.com/AndrExAgris/OpenDesign) (só tema escuro, laranja como cor de destaque, Inter na interface, ícones Tabler em SVG embutidos).
+O visual segue o **Open Design**, o sistema de design comum dos projetos do André, do repositório [AndrExAgris/OpenDesign](https://github.com/AndrExAgris/OpenDesign) (só tema escuro, laranja como cor de destaque, Inter na interface, ícones Tabler em SVG embutidos).
 
-- `web/open-design/` é cópia inteira e sem edição do sistema (o `OPEN-DESIGN.md` lá dentro diz a versão); para atualizar, rode `scripts/atualizar-open-design.sh` na raiz do repositório.
+- `web/open-design/` é cópia inteira e sem edição do sistema (o `OPEN-DESIGN.md` lá dentro diz a versão); para atualizar, siga a seção do `CLAUDE.md`.
 - `web/app.css` só tem classes próprias com prefixo `amt-` e só usa variáveis do Open Design.
 - Perfil: ferramenta de dados, `data-densidade="compacta"`.
 - Peças usadas: TopoSite (barra, abas e engrenagem), Tabela, Campo, Busca, Escolha (interruptor, caixas, segmentado), Painel (seletor de craft), Migalhas, Etiqueta, Aviso (erros dizem como resolver), EstadoVazio (vazio e esqueletos) e MenuConfiguracoes.

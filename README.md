@@ -2,6 +2,11 @@
 
 Interface web self-hosted para explorar os preços de mercado do Albion Online usando dados da [Albion Online Data Project (AODP)](https://www.albion-online-data.com/): oportunidades de lucro entre cidades, preço e volume de um item, receitas de craft e bônus de ilha.
 
+## Quem faz
+
+- **Idealização e design: André** ([AndrExAgris](https://github.com/AndrExAgris)). Ele idealiza e desenha a ferramenta, decide o conteúdo, tem as ideias e testa.
+- **Programação: [Claude Code](https://claude.com/claude-code)**, o assistente de programação da Anthropic, a partir das ideias, das decisões e dos testes do André.
+
 ## Como rodar
 
 Precisa de Docker com o Compose (`docker compose`).
@@ -35,19 +40,22 @@ AlbionMarketTool/
 ├── Dockerfile              imagem do frontend (nginx)
 ├── nginx.conf              serve o HTML e faz proxy de /api/ para o backend
 ├── web/
-│   ├── index.html          frontend, arquivo único (HTML+JS, sem framework)
-│   ├── app.css              classes próprias do projeto (prefixo amt-)
-│   └── open-design/         Open Design 2.0, copiado sem edição (scripts/atualizar-open-design.sh)
+│   ├── index.html          estrutura da página, sem framework
+│   ├── app.js              comportamento
+│   ├── textos.js           textos em português e inglês
+│   ├── app.css             classes próprias do projeto (prefixo amt-)
+│   └── open-design/        Open Design, copiado sem edição pelo instalar.py de lá
 └── backend/
     ├── Dockerfile
     ├── package.json
-    ├── server.js
-    └── natsClient.js
+    ├── server.js           API
+    ├── craftGroups.json    receitas de craft
+    └── natsClient.js       feed ao vivo
 ```
 
 ## Visual
 
-O frontend usa o Open Design 2.0, o sistema de design comum dos projetos do André, do repositório [AndrExAgris/OpenDesign](https://github.com/AndrExAgris/OpenDesign). A ordem de carga no `<head>` é `open-design/tokens/tokens.css`, `open-design/componentes/open-design.css`, `open-design/componentes/open-design.js` e depois `app.css`. A pasta `open-design/` não deve ser editada aqui: o que for próprio do projeto vai no `app.css`, só com as variáveis do Open Design.
+O frontend usa o Open Design (versão em `OPEN-DESIGN-VERSAO`), o sistema de design comum dos projetos do André, do repositório [AndrExAgris/OpenDesign](https://github.com/AndrExAgris/OpenDesign). A ordem de carga no `<head>` é `open-design/tokens/tokens.css`, `open-design/componentes/open-design.css`, `open-design/componentes/open-design.js` e depois `app.css`. A pasta `open-design/` não deve ser editada aqui: o que for próprio do projeto vai no `app.css`, só com as variáveis do Open Design.
 
 Padrões do projeto, declarados no `<html>`: cor de destaque laranja, densidade compacta, português. A engrenagem no canto superior direito abre as configurações: primeiro Aparência (cor de destaque, OLED, profundidade ao toque, animações, densidade), depois Jogo (servidor e idioma). Tudo fica salvo no navegador.
 
