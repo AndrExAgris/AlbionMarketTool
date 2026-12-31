@@ -79,13 +79,26 @@
 .amt-filtros .segmentado { width: 100%; }
 .amt-filtros .segmentado label { flex: 1; }
 .amt-filtros .segmentado span { width: 100%; justify-content: center; }
-.amt-buscar { width: 100%; }
+.amt-buscar { width: 100%; position: sticky; bottom: calc(-1 * var(--e-4)); z-index: 1; }
+.amt-filtros .segmentado span { padding-inline: var(--e-1); text-align: center; }
+.amt-filtros .entrada, .amt-filtros .selecao { width: 100%; }
+.amt-tiers { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--e-1); }
+.amt-tiers label { position: relative; display: block; }
+.amt-tiers input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.amt-tiers span { display: block; padding: var(--e-1) 0; text-align: center; font-size: var(--tamanho-ui-pequeno); font-weight: 500; color: var(--texto-2); border: var(--borda-fina) solid var(--borda); border-radius: var(--raio-indicador); }
+.amt-tiers input:checked + span { background: var(--primaria-fundo); border-color: var(--primaria); color: var(--texto); }
+.amt-tiers input:focus-visible + span { outline: 2px solid var(--primaria); outline-offset: 2px; }
+.amt-mais > summary { padding-inline: 0; }
+.amt-mais > div { display: grid; gap: var(--e-4); padding: var(--e-2) 0 0; }
 
-.amt-resultados { min-width: 0; display: grid; gap: var(--e-4); }
-.amt-resultados .secao-cabecalho { margin-bottom: 0; }
+.amt-resultados { scroll-margin-top: calc(var(--altura-barra-superior) + var(--altura-controle) + var(--e-4)); min-width: 0; display: grid; gap: var(--e-4); }
+#results { min-width: 0; }
+.amt-resultados :where(h1, p) { margin: 0; }
+.amt-resultados h1 { font-size: var(--tamanho-ui-titulo-pagina); line-height: 1.25; letter-spacing: -0.01em; }
+.amt-resultados .cabecalho-secao { margin-bottom: 0; }
 .amt-status:empty { display: none; }
 .amt-status-linha { display: flex; align-items: center; gap: var(--e-2); color: var(--texto-2); }
-.amt-status-linha .icone { color: var(--primaria); font-size: 1.25rem; }
+.amt-status-linha .icone { flex: none; color: var(--primaria); font-size: 1.25rem; }
 .amt-nota {
   max-width: var(--largura-leitura);
   padding-top: var(--e-4);
@@ -111,7 +124,14 @@
 .amt-data[data-idade="velha"] { color: var(--aviso-texto); }
 .amt-data .icone { width: 14px; height: 14px; vertical-align: -2px; }
 .amt-vazio-celula { color: var(--texto-2); }
-.amt-nome-item { font-weight: 500; }
+.amt-nome-item { font-weight: 500; color: inherit; text-decoration: none; }
+.amt-nome-item:hover { text-decoration: underline; }
+.amt-ordenar { display: inline-flex; align-items: center; gap: var(--e-1); padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.amt-ordenar:hover, [aria-sort] > .amt-ordenar { color: var(--texto); }
+.amt-ordenar:focus-visible { outline: 2px solid var(--primaria); outline-offset: 2px; }
+.amt-ordenar .icone { width: 14px; height: 14px; }
+.amt-estranho { margin-top: var(--e-1); }
+#results[aria-busy="true"] .amt-oportunidades { opacity: 0.6; }
 .amt-qualidade { display: block; font-size: var(--tamanho-ui-pequeno); color: var(--texto-2); }
 .tabela td { vertical-align: middle; }
 .amt-esqueleto-linha td { padding-block: var(--e-3); }
@@ -159,6 +179,13 @@
 }
 .amt-item-cabecalho h2 { margin: 0 0 var(--e-2); }
 .amt-item-cabecalho .linha { --espaco: var(--e-2); }
+.amt-busca .tecla { position: absolute; right: var(--e-2); pointer-events: none; }
+.amt-busca .entrada:focus ~ .tecla { display: none; }
+.amt-rota { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--e-1) var(--e-2); }
+.amt-rota .icone { width: 1rem; height: 1rem; color: var(--texto-2); }
+.amt-fonte-rotas { margin-top: var(--e-2); }
+.amt-mini { width: 7.5rem; height: 1.75rem; margin-left: auto; }
+.amt-mini polyline { fill: none; stroke: var(--secundaria); stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .amt-periodos { margin-bottom: var(--e-4); }
 
 /* ---------- Craft ---------- */
@@ -207,6 +234,28 @@ button.amt-escolha-craft {
   .amt-filtros { position: static; max-height: none; overflow: visible; }
   .amt-item-cabecalho { gap: var(--e-4); }
   .amt-icone-grande { width: 4.5rem; height: 4.5rem; }
+}
+/* Tabelas da página do item: títulos quebram e as margens encolhem para os números caberem */
+@media (max-width: 40rem) {
+  #searchResultArea .tabela :is(th, td) { padding-inline: var(--e-2); }
+  #searchResultArea .tabela th { white-space: normal; vertical-align: bottom; }
+  .amt-mini { width: 4.5rem; }
+}
+/* Cada oportunidade vira um cartão: nome em cima, números embaixo com o rótulo da coluna */
+@media (max-width: 40rem) {
+  .amt-oportunidades { border: 0; background: none; overflow: visible; }
+  .amt-oportunidades :is(table, tbody) { display: block; }
+  .amt-oportunidades thead tr { display: flex; flex-wrap: wrap; gap: var(--e-2); margin-bottom: var(--e-3); }
+  .amt-oportunidades thead { display: block; }
+  .amt-oportunidades th { position: static; padding: 0; background: none; border: 0; }
+  .amt-oportunidades th.amt-icone-celula { display: none; }
+  .amt-oportunidades .amt-ordenar { min-height: var(--altura-controle); padding-inline: var(--e-3); border: var(--borda-fina) solid var(--borda); border-radius: var(--raio-controle); }
+  .amt-oportunidades tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e-3); padding: var(--e-3); margin-bottom: var(--e-3); background: var(--superficie); border: var(--borda-fina) solid var(--borda); border-radius: var(--raio-painel); }
+  .amt-oportunidades .tabela td { padding: 0; border: 0; text-align: left; width: auto; }
+  .amt-oportunidades td.amt-icone-celula { grid-row: 1; grid-column: 1; }
+  .amt-oportunidades td.amt-celula-nome { grid-row: 1; grid-column: 1 / -1; padding-left: calc(2.75rem + var(--e-3)); min-height: 2.75rem; }
+  .amt-oportunidades .amt-data { white-space: normal; }
+  .amt-oportunidades td[data-rotulo]::before { content: attr(data-rotulo); display: block; font-size: var(--tamanho-ui-pequeno); color: var(--texto-2); }
 }
 @media (max-width: 30rem) {
   .amt-servidor { display: none; }

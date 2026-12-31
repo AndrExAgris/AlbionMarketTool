@@ -50,22 +50,6 @@
     <aside class="amt-filtros" aria-labelledby="tituloFiltros">
       <h2 class="amt-filtros-titulo" id="tituloFiltros"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v2.172a2 2 0 0 1 -.586 1.414l-4.414 4.414v7l-6 2v-8.5l-4.48 -4.928a2 2 0 0 1 -.52 -1.345v-2.227"/></svg> <span data-i18n="filters">Filtros</span></h2>
 
-      <fieldset class="amt-grupo">
-        <legend class="rotulo" data-i18n="category">Categoria</legend>
-        <div class="amt-caixa-opcoes" id="categoryBox">
-          <label class="escolha amt-todas"><input type="checkbox" id="catAll" checked> <span data-i18n="selectAll">Selecionar todas</span></label>
-        </div>
-      </fieldset>
-
-      <div class="amt-ajustes">
-        <label class="escolha"><input type="checkbox" class="interruptor" role="switch" id="encantados"> <span data-i18n="enchant">Incluir encantados</span></label>
-        <label class="escolha"><input type="checkbox" class="interruptor" role="switch" id="qualidades"> <span data-i18n="quality">Incluir outras qualidades</span></label>
-        <div class="amt-nats">
-          <label class="escolha"><input type="checkbox" class="interruptor" role="switch" id="usarNats" aria-describedby="natsIndicator"> <span data-i18n="natsLabel">Usar feed ao vivo NATS</span></label>
-          <span class="etiqueta" id="natsIndicator"></span>
-        </div>
-      </div>
-
       <div class="campo">
         <label class="rotulo" for="cidadeCompra" data-i18n="buyCity">Cidade de compra</label>
         <select class="selecao" id="cidadeCompra">
@@ -80,6 +64,65 @@
       </fieldset>
 
       <div class="campo">
+        <span class="rotulo" id="lblCompra" data-i18n="buyMode"></span>
+        <div class="segmentado" role="radiogroup" aria-labelledby="lblCompra">
+          <label><input type="radio" name="modoCompra" value="instant" checked><span data-i18n="buyInstant"></span></label>
+          <label><input type="radio" name="modoCompra" value="order"><span data-i18n="buyOrder"></span></label>
+        </div>
+      </div>
+      <div class="campo">
+        <span class="rotulo" id="lblVenda" data-i18n="sellMode"></span>
+        <div class="segmentado" role="radiogroup" aria-labelledby="lblVenda">
+          <label><input type="radio" name="modoVenda" value="instant" checked><span data-i18n="sellInstant"></span></label>
+          <label><input type="radio" name="modoVenda" value="order"><span data-i18n="sellOrder"></span></label>
+        </div>
+      </div>
+      <div class="amt-ajustes">
+        <label class="escolha"><input type="checkbox" class="interruptor" role="switch" id="premium" checked> <span data-i18n="premium"></span></label>
+      </div>
+      <div class="campo">
+        <label class="rotulo" for="transporte" data-i18n="transport"></label>
+        <input class="entrada" type="number" inputmode="decimal" id="transporte" min="0" max="100" step="0.5" value="0" aria-describedby="ajudaTransporte">
+        <span class="pequeno texto-2" id="ajudaTransporte" data-i18n="transportHint"></span>
+      </div>
+
+      <fieldset class="amt-grupo">
+        <legend class="rotulo" data-i18n="category">Categoria</legend>
+        <div class="amt-caixa-opcoes" id="categoryBox"></div>
+      </fieldset>
+      <fieldset class="amt-grupo">
+        <legend class="rotulo">Tier</legend>
+        <div class="amt-tiers" id="tiers"><label><input type="checkbox" value="1" checked><span>T1</span></label><label><input type="checkbox" value="2" checked><span>T2</span></label><label><input type="checkbox" value="3" checked><span>T3</span></label><label><input type="checkbox" value="4" checked><span>T4</span></label><label><input type="checkbox" value="5" checked><span>T5</span></label><label><input type="checkbox" value="6" checked><span>T6</span></label><label><input type="checkbox" value="7" checked><span>T7</span></label><label><input type="checkbox" value="8" checked><span>T8</span></label></div>
+      </fieldset>
+      <div class="amt-ajustes">
+        <label class="escolha"><input type="checkbox" class="interruptor" role="switch" id="encantados"> <span data-i18n="enchant"></span></label>
+        <label class="escolha"><input type="checkbox" class="interruptor" role="switch" id="qualidades"> <span data-i18n="quality"></span></label>
+      </div>
+
+      <details class="acordeao amt-mais" id="maisFiltros">
+        <summary data-i18n="reliability"></summary>
+        <div>
+        <div class="campo">
+          <label class="rotulo" for="idadeMaxima" data-i18n="maxAge"></label>
+          <select class="selecao" id="idadeMaxima"><option value="0" data-i18n="anyAge"></option><option value="1" data-i18n="upTo1h"></option><option value="3" data-i18n="upTo3h"></option><option value="6" data-i18n="upTo6h"></option><option value="12" data-i18n="upTo12h"></option></select>
+        </div>
+        <div class="campo">
+          <label class="rotulo" for="vendasMinimas" data-i18n="minVolume"></label>
+          <select class="selecao" id="vendasMinimas"><option value="0" data-i18n="anyVolume"></option><option value="1" data-i18n="vol1"></option><option value="10" data-i18n="vol10"></option><option value="50" data-i18n="vol50"></option><option value="200" data-i18n="vol200"></option></select>
+        </div>
+        <div class="campo">
+          <label class="rotulo" for="lucroMinimo" data-i18n="minProfit"></label>
+          <input class="entrada" type="number" inputmode="numeric" id="lucroMinimo" min="0" step="1000" value="0">
+        </div>
+        <label class="escolha"><input type="checkbox" class="interruptor" role="switch" id="mostrarEstranhos"> <span data-i18n="showOdd"></span></label>
+        <div class="amt-nats">
+          <label class="escolha"><input type="checkbox" class="interruptor" role="switch" id="usarNats" aria-describedby="natsIndicator"> <span data-i18n="natsLabel"></span></label>
+          <span class="etiqueta" id="natsIndicator"></span>
+        </div>
+        </div>
+      </details>
+
+      <div class="campo">
         <span class="rotulo" id="lblSort" data-i18n="sort">Ordenar por</span>
         <div class="segmentado" role="radiogroup" aria-labelledby="lblSort">
           <label><input type="radio" name="ordenarPor" value="profit" checked><span data-i18n="sortProfit">Lucro (prata)</span></label>
@@ -90,7 +133,7 @@
       <button class="botao botao-primario amt-buscar" id="goBtn" type="button"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/><path d="M21 21l-6 -6"/></svg> <span data-i18n="searchOpps">Buscar oportunidades</span></button>
     </aside>
 
-    <div class="amt-resultados">
+    <div class="amt-resultados" id="resultados">
       <div class="cabecalho-secao">
         <h1 id="tituloExplorador" data-i18n="marketExplorer">Explorador de mercado</h1>
         <p data-i18n="explorerIntro">Compra numa cidade, venda nas outras: a lista mostra onde a diferença de preço é maior.</p>
@@ -110,7 +153,7 @@
   </div>
   <div class="linha amt-busca-linha">
     <div class="amt-busca">
-      <label class="busca"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/><path d="M21 21l-6 -6"/></svg><input class="entrada" type="search" id="searchInput" autocomplete="off" aria-controls="searchDropdown"><kbd>/</kbd></label>
+      <label class="busca"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/><path d="M21 21l-6 -6"/></svg><input class="entrada" type="search" id="searchInput" autocomplete="off" aria-controls="searchDropdown"><kbd class="tecla" aria-hidden="true">/</kbd></label>
       <div class="amt-sugestoes" id="searchDropdown" hidden></div>
     </div>
     <label class="escolha"><input type="checkbox" class="interruptor" role="switch" id="searchQualities"> <span data-i18n="searchQualityLabel">Incluir outras qualidades</span></label>

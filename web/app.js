@@ -2,6 +2,9 @@
 const ICO = {"alert-triangle":"<path d=\"M12 9v4\"/><path d=\"M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0\"/><path d=\"M12 16h.01\"/>",
   "antenna-bars-5":"<path d=\"M6 18l0 -3\"/><path d=\"M10 18l0 -6\"/><path d=\"M14 18l0 -9\"/><path d=\"M18 18l0 -12\"/>",
   "antenna-bars-off":"<path d=\"M6 18v-3\"/><path d=\"M10 18v-6\"/><path d=\"M14 18v-4\"/><path d=\"M14 10v-1\"/><path d=\"M18 14v-8\"/><path d=\"M3 3l18 18\"/>",
+  "arrow-down":"<path d=\"M12 5l0 14\"/><path d=\"M18 13l-6 6\"/><path d=\"M6 13l6 6\"/>",
+  "arrow-up":"<path d=\"M12 5l0 14\"/><path d=\"M18 11l-6 -6\"/><path d=\"M6 11l6 -6\"/>",
+  "arrow-right":"<path d=\"M5 12l14 0\"/><path d=\"M13 18l6 -6\"/><path d=\"M13 6l6 6\"/>",
   "building":"<path d=\"M3 21l18 0\"/><path d=\"M9 8l1 0\"/><path d=\"M9 12l1 0\"/><path d=\"M9 16l1 0\"/><path d=\"M14 8l1 0\"/><path d=\"M14 12l1 0\"/><path d=\"M14 16l1 0\"/><path d=\"M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16\"/>",
   "chart-dots":"<path d=\"M3 3v18h18\"/><path d=\"M7 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\"/><path d=\"M17 7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\"/><path d=\"M12 15a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\"/><path d=\"M10.16 10.62l2.34 2.88\"/><path d=\"M15.088 13.328l2.837 -4.586\"/>",
   "circle-check":"<path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0\"/><path d=\"M9 12l2 2l4 -4\"/>",
@@ -112,7 +115,7 @@ let lastCategoryCounts = null;
 let searchDebounce = null;
 let selectedItem = null;
 let historyPeriod = 7;
-let buscando = false;
+let jaBuscou = false;
 let vistaAtual = null;
 
 /* ---------- Utilitários ---------- */
@@ -154,15 +157,18 @@ function idadeHtml(iso, aoVivo) {
   return '<span class="amt-data" data-idade="' + nivel + '" title="' + esc(dataHora(iso)) + '">' + (aoVivo ? ico('antenna-bars-5') + ' ' : '') + esc(texto) + '</span>';
 }
 
-function tabelaHtml(headers, rows) {
-  let html = '<div class="tabela-envolucro"><table class="tabela"><thead><tr>';
-  headers.forEach(function (h) {
-    html += '<th' + (h.num ? ' class="numero"' : (h.icon ? ' class="amt-icone-celula"' : '')) + '>' + (h.label ? esc(h.label) : '<span class="sr-only">' + t('colItem') + '</span>') + '</th>';
-  });
-  html += '</tr></thead><tbody>';
-  rows.forEach(function (r) { html += '<tr>' + r + '</tr>'; });
-  html += '</tbody></table></div>';
-  return html;
+/* headers: { label, num, icon, ordem }; com "ordem", o título da coluna vira botão de ordenar */
+function tabelaHtml(headers, rows, opcoes) {
+  const o = opcoes || {};
+  const ths = headers.map(function (h) {
+    const classe = h.num ? ' class="numero"' : (h.icon ? ' class="amt-icone-celula"' : '');
+    if (!h.ordem) return '<th scope="col"' + classe + '>' + (h.label ? esc(h.label) : '<span class="sr-only">' + esc(t('colIcon')) + '</span>') + '</th>';
+    const ativa = o.ordem === h.ordem;
+    return '<th scope="col"' + classe + (ativa ? ' aria-sort="' + (o.crescente ? 'ascending' : 'descending') + '"' : '') + '><button type="button" class="amt-ordenar" data-ordem="' + h.ordem + '" title="' + esc(t('sortHint')) + '">' +
+      esc(h.label) + (ativa ? ico(o.crescente ? 'arrow-up' : 'arrow-down') : '') + '</button></th>';
+  }).join('');
+  return '<div class="tabela-envolucro' + (o.classe ? ' ' + o.classe : '') + '"><table class="tabela"><thead><tr>' + ths + '</tr></thead><tbody>' +
+    rows.map(function (r) { return '<tr>' + r + '</tr>'; }).join('') + '</tbody></table></div>';
 }
 
 function esqueletoTabela(colunas, linhas) {
@@ -191,7 +197,8 @@ function vazioHtml(nomeIcone, titulo, texto) {
 
 /* ---------- Navegação entre as vistas (#explorador, #item...) ---------- */
 function mostrarVista() {
-  let v = location.hash.slice(1);
+  const partes = location.hash.slice(1).split('/');
+  let v = partes[0];
   if (!VISTAS.includes(v)) v = vistaAtual || 'explorador';
   vistaAtual = v;
   document.querySelectorAll('.amt-vista').forEach(function (s) { s.hidden = s.dataset.vista !== v; });
@@ -200,6 +207,12 @@ function mostrarVista() {
   });
   const nomes = { explorador: 'marketExplorer', item: 'itemSearch', craft: 'craftingGuide', ilhas: 'islandsTab' };
   document.title = t(nomes[v]) + ' · Albion Market Tool';
+  if (v === 'item' && partes[1]) {
+    let id = '';
+    try { id = decodeURIComponent(partes[1]); } catch (e) { /* endereço quebrado */ }
+    if (id && (!selectedItem || selectedItem.id !== id)) { selectedItem = { id: id }; itemDesatualizado = false; renderItemSearchResult(); }
+  }
+  if (v === 'item' && selectedItem && itemDesatualizado) { itemDesatualizado = false; renderItemSearchResult(); }
   if (v === 'craft') renderCraftGuide();
   if (v === 'ilhas') renderIslandsGuide();
 }
@@ -262,8 +275,10 @@ document.querySelectorAll('input[name="idioma"]').forEach(function (r) {
 document.querySelectorAll('input[name="regiao"]').forEach(function (r) {
   r.addEventListener('change', function () {
     region = this.value; gravarPrefs(); atualizarServidor();
-    connectToBackend();
     pollNatsStatus();
+    /* Os preços na tela eram do outro servidor */
+    lastAllOpportunities = [];
+    if (jaBuscou) buscarOportunidades();
     if (selectedItem) renderItemSearchResult();
   });
 });
@@ -276,7 +291,7 @@ function buildSellCityCheckboxes() {
   box.innerHTML = '<label class="escolha amt-todas"><input type="checkbox" id="sellAll"> <span>' + esc(t('selectAll')) + '</span></label><div class="amt-separador"></div>';
   CITIES.concat(SELL_ONLY_LOCATIONS).forEach(function (city) {
     if (city === buyCity) return;
-    const checked = (city in anteriores) ? anteriores[city] : true;
+    const checked = (city in anteriores) ? anteriores[city] : !(filtrosSalvos.semCidades || []).includes(city);
     const row = document.createElement('label');
     row.className = 'escolha';
     row.innerHTML = '<input type="checkbox" data-city="' + esc(city) + '"' + (checked ? ' checked' : '') + '> <span>' + esc(city) + '</span>';
@@ -310,7 +325,7 @@ function buildCategoryCheckboxes(counts) {
     if (!counts[cat]) return;
     const row = document.createElement('label');
     row.className = 'escolha';
-    const checked = firstRun || previouslyChecked.includes(cat);
+    const checked = firstRun ? !(filtrosSalvos.semCategorias || []).includes(cat) : previouslyChecked.includes(cat);
     row.innerHTML = '<input type="checkbox" data-cat="' + cat + '"' + (checked ? ' checked' : '') + '> <span>' + esc(CAT_LABELS[lang][cat]) + '</span><span class="amt-contagem">' + fmt(counts[cat]) + '</span>';
     box.appendChild(row);
   });
@@ -331,12 +346,57 @@ function getSelectedCategories() {
   return Array.from(document.querySelectorAll('#categoryBox input[data-cat]:checked')).map(function (cb) { return cb.dataset.cat; });
 }
 
-function sortMode() {
-  const marcado = document.querySelector('input[name="ordenarPor"]:checked');
-  return marcado ? marcado.value : 'profit';
+/* Filtros simples, salvos no navegador e reaplicados na próxima visita */
+const CHAVE_FILTROS = 'amt:filtros';
+const FILTROS_CAIXA = ['premium', 'encantados', 'qualidades', 'mostrarEstranhos', 'usarNats'];
+const FILTROS_VALOR = ['cidadeCompra', 'transporte', 'idadeMaxima', 'vendasMinimas', 'lucroMinimo'];
+const FILTROS_RADIO = ['modoCompra', 'modoVenda', 'ordenarPor'];
+const porId = function (id) { return document.getElementById(id); };
+function valorRadio(nome) { return document.querySelector('input[name="' + nome + '"]:checked').value; }
+function desmarcadas(seletor, campo) {
+  return Array.from(document.querySelectorAll(seletor)).filter(function (cb) { return !cb.checked; }).map(function (cb) { return campo ? cb.dataset[campo] : cb.value; });
 }
-document.querySelectorAll('input[name="ordenarPor"]').forEach(function (r) {
-  r.addEventListener('change', function () { if (lastAllOpportunities.length) mostrarOportunidades(); });
+let filtrosSalvos = {};
+try { filtrosSalvos = JSON.parse(localStorage.getItem(CHAVE_FILTROS)) || {}; } catch (e) { /* começa com os padrões */ }
+
+function gravarFiltros() {
+  const f = { semCidades: desmarcadas('#sellCitiesBox input[data-city]', 'city'), semTiers: desmarcadas('#tiers input') };
+  f.semCategorias = document.querySelector('#categoryBox input[data-cat]') ? desmarcadas('#categoryBox input[data-cat]', 'cat') : filtrosSalvos.semCategorias;
+  FILTROS_CAIXA.forEach(function (id) { f[id] = porId(id).checked; });
+  FILTROS_VALOR.forEach(function (id) { f[id] = porId(id).value; });
+  FILTROS_RADIO.forEach(function (n) { f[n] = valorRadio(n); });
+  filtrosSalvos = f;
+  try { localStorage.setItem(CHAVE_FILTROS, JSON.stringify(f)); } catch (e) { /* vale só nesta visita */ }
+}
+function aplicarFiltrosSalvos() {
+  const f = filtrosSalvos;
+  FILTROS_CAIXA.forEach(function (id) { if (typeof f[id] === 'boolean') porId(id).checked = f[id]; });
+  FILTROS_VALOR.forEach(function (id) {
+    const el = porId(id);
+    if (f[id] === undefined) return;
+    const antes = el.value;
+    el.value = f[id];
+    if (el.tagName === 'SELECT' && el.selectedIndex < 0) el.value = antes;
+  });
+  FILTROS_RADIO.forEach(function (n) {
+    document.querySelectorAll('input[name="' + n + '"]').forEach(function (r) { if (r.value === f[n]) r.checked = true; });
+  });
+  document.querySelectorAll('#tiers input').forEach(function (cb) { cb.checked = !(f.semTiers || []).includes(cb.value); });
+}
+
+/* Taxas e forma de negociar: valem para o explorador e para a página do item */
+function parametrosNegocio() {
+  return { premium: porId('premium').checked, buyMode: valorRadio('modoCompra'), sellMode: valorRadio('modoVenda'), transport: porId('transporte').value || 0 };
+}
+
+/* Mudou um filtro: salva e, se já houve busca, refaz sozinho (os preços ficam em cache no backend) */
+let esperaFiltro = null;
+let itemDesatualizado = false; // as taxas mudaram desde que a página do item foi desenhada
+document.querySelector('.amt-filtros').addEventListener('change', function () {
+  gravarFiltros();
+  itemDesatualizado = true;
+  clearTimeout(esperaFiltro);
+  if (jaBuscou) esperaFiltro = setTimeout(buscarOportunidades, 350);
 });
 
 /* ---------- Backend ---------- */
@@ -387,7 +447,7 @@ async function connectToBackend() {
       lastCategoryCounts = data.counts;
       buildCategoryCheckboxes(data.counts);
       statusEl.innerHTML = linhaStatus('circle-check', t('ready', { n: fmt(data.counts.all) }));
-      if (!lastAllOpportunities.length && !buscando) resultsEl.innerHTML = vazioHtml('world-search', t('readyEmptyTitle'), t('readyEmpty'));
+      if (!jaBuscou) resultsEl.innerHTML = vazioHtml('world-search', t('readyEmptyTitle'), t('readyEmpty'));
       return;
     } catch (e) {
       statusEl.innerHTML = alertaHtml('erro', t('backendErrorTitle'), t('backendError'));
@@ -397,100 +457,160 @@ async function connectToBackend() {
 }
 
 /* ---------- Explorador: tabela de oportunidades ---------- */
-function renderTable(opps) {
-  const rows = opps.map(function (o) {
-    const nameBase = lang === 'pt' ? o.pt : o.en;
-    const qualLabel = o.quality > 1 ? '<span class="amt-qualidade">' + esc(QUALITY_LABELS[lang][o.quality]) + '</span>' : '';
-    const volCell = o.volume24h
-      ? fmt(o.volume24h.qty) + '<span class="amt-data">' + esc(t('avgShort', { v: fmt(o.volume24h.avgPrice) })) + '</span>'
-      : '<span class="amt-vazio-celula">' + esc(t('noVolume')) + '</span>';
-    return '<td class="amt-icone-celula">' + imgItem(o.id, o.quality, 'amt-icone-item') + '</td>' +
-      '<td><span class="amt-nome-item">' + esc(nameBase) + '</span>' + qualLabel + '</td>' +
-      '<td class="numero">' + fmt(o.buyCost) + idadeHtml(o.buyCostDate, o.buyLive) + '</td>' +
-      '<td>' + esc(o.destCity) + '</td>' +
-      '<td class="numero">' + fmt(o.sellPrice) + idadeHtml(o.sellPriceDate, o.sellLive) + '</td>' +
-      '<td class="numero"><span class="amt-lucro">+' + fmt(o.profit) + '</span></td>' +
-      '<td class="numero"><span class="amt-lucro">' + fmtPct(o.pct) + '</span></td>' +
-      '<td class="numero">' + volCell + '</td>';
-  });
-  document.getElementById('results').innerHTML = tabelaHtml([
-    { label: '', icon: true }, { label: t('colItem') }, { label: t('colBuy'), num: true }, { label: t('colSellAt') },
-    { label: t('colSell'), num: true }, { label: t('colProfit'), num: true }, { label: t('colProfitPct'), num: true },
-    { label: t('colVolume'), num: true }
-  ], rows);
+/* Lucro e % são ordenados no backend, que corta a lista; as outras colunas, aqui */
+const ORDENS = {
+  item: function (o) { return lang === 'pt' ? o.pt : o.en; },
+  compra: function (o) { return o.buyCost; },
+  destino: function (o) { return o.destCity; },
+  venda: function (o) { return o.sellPrice; },
+  vendas: function (o) { return o.volumeWeek ? o.volumeWeek.perDay : -1; }
+};
+let ordemColuna = null; // null: a ordem que veio do backend
+let ordemCrescente = false;
+
+function etiquetaEstranho(sim) {
+  return sim ? '<span class="etiqueta amt-estranho" data-cor="aviso" title="' + esc(t('oddHint')) + '">' + ico('alert-triangle') + ' ' + esc(t('oddBadge')) + '</span>' : '';
+}
+function celula(rotulo, conteudo, classe) {
+  return '<td data-rotulo="' + esc(rotulo) + '"' + (classe ? ' class="' + classe + '"' : '') + '>' + conteudo + '</td>';
 }
 
+function renderTable(opps) {
+  const rows = opps.map(function (o) {
+    const nome = lang === 'pt' ? o.pt : o.en;
+    const taxas = o.transport ? t('feesTransport', { v: fmt(o.fees), w: fmt(o.transport) }) : t('feesOf', { v: fmt(o.fees) });
+    const vendas = o.volumeWeek
+      ? '<span title="' + esc(t('sold24h', { n: fmt(o.volume24h ? o.volume24h.qty : 0) })) + '">' + esc(t('perDay', { n: fmt(o.volumeWeek.perDay) })) + '</span><span class="amt-data">' + esc(t('avgShort', { v: fmt(o.volumeWeek.avgPrice) })) + '</span>'
+      : '<span class="amt-vazio-celula">' + esc(t('noVolume')) + '</span>';
+    return '<td class="amt-icone-celula">' + imgItem(o.id, o.quality, 'amt-icone-item') + '</td>' +
+      '<td class="amt-celula-nome"><a class="amt-nome-item" href="#item/' + esc(encodeURIComponent(o.id)) + '">' + esc(nome) + '</a>' +
+      '<span class="amt-qualidade">' + tierLabel(o) + (o.quality > 1 ? ' · ' + esc(QUALITY_LABELS[lang][o.quality]) : '') + '</span></td>' +
+      celula(t('colBuy'), fmt(o.buyCost) + idadeHtml(o.buyCostDate, o.buyLive) + etiquetaEstranho(o.oddBuy), 'numero') +
+      celula(t('colSellAt'), esc(o.destCity)) +
+      celula(t('colSell'), fmt(o.sellPrice) + idadeHtml(o.sellPriceDate, o.sellLive) + etiquetaEstranho(o.oddSell), 'numero') +
+      celula(t('colProfit'), '<span class="amt-lucro">+' + fmt(o.profit) + '</span><span class="amt-data">' + esc(taxas) + '</span>', 'numero') +
+      celula(t('colProfitPct'), '<span class="amt-lucro">' + fmtPct(o.pct) + '</span>', 'numero') +
+      celula(t('colVolume'), vendas, 'numero');
+  });
+  const resultados = porId('results');
+  resultados.innerHTML = tabelaHtml([
+    { icon: true }, { label: t('colItem'), ordem: 'item' }, { label: t('colBuy'), num: true, ordem: 'compra' }, { label: t('colSellAt'), ordem: 'destino' },
+    { label: t('colSell'), num: true, ordem: 'venda' }, { label: t('colProfit'), num: true, ordem: 'profit' }, { label: t('colProfitPct'), num: true, ordem: 'pct' },
+    { label: t('colVolume'), num: true, ordem: 'vendas' }
+  ], rows, { classe: 'amt-oportunidades', ordem: ordemColuna || valorRadio('ordenarPor'), crescente: ordemColuna !== null && ordemCrescente });
+}
+
+porId('results').addEventListener('click', function (e) {
+  const botao = e.target.closest('.amt-ordenar');
+  if (!botao) return;
+  const ordem = botao.dataset.ordem;
+  if (ORDENS[ordem]) {
+    ordemCrescente = ordemColuna === ordem ? !ordemCrescente : (ordem === 'item' || ordem === 'destino' || ordem === 'compra');
+    ordemColuna = ordem;
+    mostrarOportunidades();
+  } else {
+    const radio = document.querySelector('input[name="ordenarPor"][value="' + ordem + '"]');
+    ordemColuna = null;
+    if (radio.checked) mostrarOportunidades();
+    else { radio.checked = true; radio.dispatchEvent(new Event('change', { bubbles: true })); }
+  }
+  const novo = porId('results').querySelector('[data-ordem="' + ordem + '"]');
+  if (novo) novo.focus();
+});
+document.querySelectorAll('input[name="ordenarPor"]').forEach(function (r) {
+  r.addEventListener('change', function () { ordemColuna = null; });
+});
+
 function mostrarOportunidades() {
-  const modo = sortMode();
-  const opps = lastAllOpportunities.slice().sort(function (a, b) { return modo === 'pct' ? b.pct - a.pct : b.profit - a.profit; }).slice(0, 80);
-  document.getElementById('status').innerHTML = linhaStatus('trending-up', t('found', { n: fmt(opps.length), city: lastFoundCity })) +
-    (ultimaResposta.failedItems ? alertaHtml('aviso', t('partialTitle'), t('partial', { n: fmt(ultimaResposta.failedItems), total: fmt(ultimaResposta.itemCount) })) : '');
+  const opps = lastAllOpportunities.slice();
+  const valor = ORDENS[ordemColuna];
+  if (valor) {
+    opps.sort(function (a, b) {
+      const x = valor(a), y = valor(b);
+      return (typeof x === 'string' ? x.localeCompare(y) : x - y) * (ordemCrescente ? 1 : -1);
+    });
+  }
+  const r = ultimaResposta;
+  const texto = r.totalRoutes - r.oddHidden > opps.length
+    ? t('foundCut', { n: fmt(opps.length), total: fmt(r.totalRoutes - r.oddHidden), city: lastFoundCity })
+    : t('found', { n: fmt(opps.length), city: lastFoundCity });
+  porId('status').innerHTML = linhaStatus('trending-up', texto + (r.oddHidden ? ' ' + t('oddHidden', { n: fmt(r.oddHidden) }) : '')) +
+    (r.failedItems ? alertaHtml('aviso', t('partialTitle'), t('partial', { n: fmt(r.failedItems), total: fmt(r.itemCount) })) : '');
   renderTable(opps);
 }
 
 function botaoBuscando(sim) {
-  const btn = document.getElementById('goBtn');
-  buscando = sim;
-  btn.setAttribute('aria-disabled', sim ? 'true' : 'false');
+  const btn = porId('goBtn');
   btn.innerHTML = sim
     ? ico('loader-2', 'girando') + ' <span>' + esc(t('searchingBtn')) + '</span>'
     : ico('search') + ' <span data-i18n="searchOpps">' + esc(t('searchOpps')) + '</span>';
 }
 
-document.getElementById('goBtn').addEventListener('click', async function () {
-  if (buscando) return;
-  const includeEnchanted = document.getElementById('encantados').checked;
-  const includeQualities = document.getElementById('qualidades').checked;
-  const cidadeCompra = document.getElementById('cidadeCompra').value;
+let pedidoAtual = null; // uma busca nova cancela a anterior
+async function buscarOportunidades() {
+  const statusEl = porId('status');
+  const resultsEl = porId('results');
+  const cidadeCompra = porId('cidadeCompra').value;
   const sellCities = getSelectedSellCities();
   const categories = getSelectedCategories();
-  const statusEl = document.getElementById('status');
-  const resultsEl = document.getElementById('results');
+  const tiers = Array.from(document.querySelectorAll('#tiers input:checked')).map(function (cb) { return cb.value; });
 
-  if (sellCities.length === 0) { statusEl.innerHTML = alertaHtml('aviso', t('chooseCitiesTitle'), t('chooseCities')); return; }
-  if (categories.length === 0) { statusEl.innerHTML = alertaHtml('aviso', t('chooseCatsTitle'), t('chooseCats')); return; }
+  const falta = !sellCities.length ? ['chooseCitiesTitle', 'chooseCities'] : !categories.length ? ['chooseCatsTitle', 'chooseCats'] : !tiers.length ? ['tiersTitle', 'tiersHint'] : null;
+  if (falta) { statusEl.innerHTML = alertaHtml('aviso', t(falta[0]), t(falta[1])); return; }
 
+  if (pedidoAtual) pedidoAtual.abort();
+  const pedido = pedidoAtual = new AbortController();
+  jaBuscou = true;
   botaoBuscando(true);
-  lastAllOpportunities = [];
-  statusEl.innerHTML = linhaStatus('loader-2', t('searching'), true);
   resultsEl.setAttribute('aria-busy', 'true');
-  resultsEl.innerHTML = esqueletoTabela(8, 8);
+  /* Refazendo uma busca, a lista anterior continua na tela até a nova chegar */
+  if (!lastAllOpportunities.length) {
+    statusEl.innerHTML = linhaStatus('loader-2', t('searching'), true);
+    resultsEl.innerHTML = esqueletoTabela(8, 8);
+  }
 
-  const sellAllChecked = document.getElementById('sellAll').checked;
-  const catAllChecked = document.getElementById('catAll').checked;
-  const params = new URLSearchParams({
-    categories: catAllChecked ? 'ALL' : categories.join(','),
-    enchanted: includeEnchanted, qualities: includeQualities,
-    buyCity: cidadeCompra, sellCities: sellAllChecked ? 'ALL' : sellCities.join(','),
-    region: region, liveNats: document.getElementById('usarNats').checked
-  });
+  const params = new URLSearchParams(Object.assign(parametrosNegocio(), {
+    categories: porId('catAll').checked ? 'ALL' : categories.join(','),
+    tiers: tiers.length === 8 ? '' : tiers.join(','),
+    enchanted: porId('encantados').checked, qualities: porId('qualidades').checked,
+    buyCity: cidadeCompra, sellCities: porId('sellAll').checked ? 'ALL' : sellCities.join(','),
+    region: region, liveNats: porId('usarNats').checked, sort: valorRadio('ordenarPor'),
+    maxAge: porId('idadeMaxima').value, minVolume: porId('vendasMinimas').value,
+    minProfit: porId('lucroMinimo').value || 0, showOdd: porId('mostrarEstranhos').checked
+  }));
 
   try {
-    const res = await fetch('/api/opportunities?' + params.toString());
+    const res = await fetch('/api/opportunities?' + params.toString(), { signal: pedido.signal });
     const data = await res.json();
-    resultsEl.innerHTML = '';
-    if (data.status === 'no_items') {
-      statusEl.innerHTML = '';
-      resultsEl.innerHTML = vazioHtml('filter-off', t('noneForFiltersTitle'), t('noneForFilters'));
-    } else if (data.status === 'no_data' || data.status === 'api_unavailable') {
-      statusEl.innerHTML = alertaHtml('aviso', t('noDataTitle'), t('noData'));
-    } else if (data.status === 'no_opportunities') {
-      statusEl.innerHTML = '';
-      resultsEl.innerHTML = vazioHtml('search-off', t('noOppTitle'), t('noOpp', { n: fmt(data.dataCount || 0) }));
-    } else if (data.status === 'ok') {
-      lastAllOpportunities = data.opportunities;
-      ultimaResposta = data;
-      lastFoundCity = cidadeCompra;
+    if (pedido !== pedidoAtual) return;
+    lastAllOpportunities = data.opportunities || [];
+    ultimaResposta = data;
+    lastFoundCity = cidadeCompra;
+    if (data.status === 'ok') {
       mostrarOportunidades();
     } else {
-      statusEl.innerHTML = alertaHtml('erro', t('errorTitle'), t('errorStatus', { s: data.status }));
+      statusEl.innerHTML = '';
+      resultsEl.innerHTML = '';
+      if (data.status === 'no_items') resultsEl.innerHTML = vazioHtml('filter-off', t('noneForFiltersTitle'), t('noneForFilters'));
+      else if (data.status === 'no_opportunities') resultsEl.innerHTML = vazioHtml('search-off', t('noOppTitle'), t('noOpp', { n: fmt(data.dataCount) }) + (data.oddHidden ? ' ' + t('oddHidden', { n: fmt(data.oddHidden) }) : ''));
+      else if (data.status === 'no_data' || data.status === 'api_unavailable') statusEl.innerHTML = alertaHtml('aviso', t('noDataTitle'), t('noData'));
+      else if (data.status === 'catalog_not_ready') statusEl.innerHTML = alertaHtml('info', t('catalogLoadingTitle'), t('catalogLoading'));
+      else statusEl.innerHTML = alertaHtml('erro', t('errorTitle'), t('errorStatus', { s: data.status }));
     }
   } catch (e) {
+    if (pedido !== pedidoAtual) return;
+    lastAllOpportunities = [];
     resultsEl.innerHTML = '';
     statusEl.innerHTML = alertaHtml('erro', t('backendErrorTitle'), t('backendError'));
   }
   resultsEl.removeAttribute('aria-busy');
   botaoBuscando(false);
+}
+
+porId('goBtn').addEventListener('click', async function () {
+  await buscarOportunidades();
+  /* No celular os filtros ficam em cima: leva até o resultado */
+  if (matchMedia('(max-width: 56rem)').matches) porId('resultados').scrollIntoView({ block: 'start' });
 });
 
 /* ---------- Buscar item ---------- */
@@ -545,38 +665,52 @@ function renderSearchDropdown(results) {
   }).join('');
   searchDropdown.hidden = false;
   searchDropdown.querySelectorAll('.amt-sugestao').forEach(function (row) {
-    row.addEventListener('click', function () { selectItem(this.dataset.id, results); });
+    row.addEventListener('click', function () { selectItem(this.dataset.id); });
   });
 }
 
-async function selectItem(id, results) {
-  selectedItem = results.find(function (r) { return r.id === id; }) || null;
+/* O item escolhido fica no endereço (#item/ID): dá para voltar, recarregar e mandar o link */
+function selectItem(id) {
   searchDropdown.hidden = true;
   searchInput.value = '';
-  await renderItemSearchResult();
+  const destino = '#item/' + encodeURIComponent(id);
+  if (location.hash === destino) renderItemSearchResult(); else location.hash = destino;
 }
 
 document.getElementById('searchQualities').addEventListener('change', function () { renderItemSearchResult(); });
 
 function itemHeaderHtml() {
+  if (!selectedItem.en) return '<div class="amt-item-cabecalho"><span class="esqueleto amt-icone-grande"></span><span class="esqueleto esqueleto-texto" style="width: 12rem"></span></div>';
   const name = lang === 'pt' ? selectedItem.pt : selectedItem.en;
   return '<div class="amt-item-cabecalho">' + imgItem(selectedItem.id, 1, 'amt-icone-grande', 217) +
     '<div><h2>' + esc(name) + '</h2><div class="linha"><span class="etiqueta" data-cor="secundaria">' + tierLabel(selectedItem) + '</span>' +
     '<span class="pequeno mono texto-2">' + esc(selectedItem.id) + '</span></div></div></div>';
 }
 
+let pedidoItem = 0;
 async function renderItemSearchResult() {
   if (!selectedItem) return;
+  const meuPedido = ++pedidoItem;
   const area = document.getElementById('searchResultArea');
-  const includeQualities = document.getElementById('searchQualities').checked;
 
   area.setAttribute('aria-busy', 'true');
   area.innerHTML = itemHeaderHtml() + '<h2>' + esc(t('priceTitle')) + '</h2>' + esqueletoTabela(4, 6);
 
-  const params = new URLSearchParams({ id: selectedItem.id, region: region, qualities: includeQualities });
+  const params = new URLSearchParams(Object.assign(parametrosNegocio(), {
+    id: selectedItem.id, region: region, qualities: document.getElementById('searchQualities').checked
+  }));
   try {
     const res = await fetch('/api/item-prices?' + params.toString());
     const data = await res.json();
+    if (meuPedido !== pedidoItem) return;
+    if (data.status === 'unknown_item' || data.status === 'catalog_not_ready') {
+      const carregando = data.status === 'catalog_not_ready';
+      selectedItem = null;
+      area.innerHTML = alertaHtml('aviso', t(carregando ? 'catalogLoadingTitle' : 'unknownItemTitle'), t(carregando ? 'catalogLoading' : 'unknownItem'));
+      area.removeAttribute('aria-busy');
+      return;
+    }
+    selectedItem = data.item;
     let priceHtml;
     const prices = data.prices || [];
     if (data.status === 'api_unavailable') {
@@ -584,27 +718,28 @@ async function renderItemSearchResult() {
     } else if (!prices.length) {
       priceHtml = vazioHtml('coin', t('priceNoData'), t('priceNoDataHint'));
     } else {
+      const comQualidade = prices.some(function (p) { return p.quality > 1; });
       const nd = '<span class="amt-vazio-celula">' + esc(t('notAvailable')) + '</span>';
       const rows = prices
         .sort(function (a, b) { return a.city.localeCompare(b.city) || a.quality - b.quality; })
         .map(function (p) {
           const soCompra = p.city === 'Black Market';
           return '<td>' + esc(p.city) + (soCompra ? ' <span class="etiqueta">' + esc(t('buyOnly')) + '</span>' : '') + '</td>' +
-            '<td>' + esc(QUALITY_LABELS[lang][p.quality]) + '</td>' +
+            (comQualidade ? '<td>' + esc(QUALITY_LABELS[lang][p.quality]) + '</td>' : '') +
             '<td class="numero">' + (p.sellMin && !soCompra ? fmt(p.sellMin) + idadeHtml(p.sellMinDate) : nd) + '</td>' +
             '<td class="numero">' + (p.buyMax ? fmt(p.buyMax) + idadeHtml(p.buyMaxDate) : nd) + '</td>';
         });
       priceHtml = tabelaHtml([
         { label: t('priceColCity') }, { label: t('priceColQuality') },
         { label: t('priceColBuy'), num: true }, { label: t('priceColSell'), num: true }
-      ], rows);
+      ].filter(function (c, i) { return i !== 1 || comQualidade; }), rows);
     }
 
     const periodos = '<div class="segmentado amt-periodos" role="radiogroup" aria-label="' + esc(t('historyPeriod')) + '">' + PERIODS.map(function (d) {
       return '<label><input type="radio" name="periodo" value="' + d + '"' + (d === historyPeriod ? ' checked' : '') + '><span>' + esc(t('day' + d)) + '</span></label>';
     }).join('') + '</div>';
 
-    area.innerHTML = itemHeaderHtml() + '<h2>' + esc(t('priceTitle')) + '</h2>' + priceHtml +
+    area.innerHTML = itemHeaderHtml() + (prices.length ? rotasHtml(data.routes) : '') + '<h2>' + esc(t('priceTitle')) + '</h2>' + priceHtml +
       '<h2>' + esc(t('historyTitle')) + '</h2>' + periodos + '<div id="historyArea"></div>';
 
     area.querySelectorAll('input[name="periodo"]').forEach(function (r) {
@@ -612,14 +747,46 @@ async function renderItemSearchResult() {
     });
     loadHistory();
   } catch (e) {
-    area.innerHTML = itemHeaderHtml() + alertaHtml('erro', t('backendErrorTitle'), t('backendError'));
+    if (meuPedido !== pedidoItem) return;
+    area.innerHTML = (selectedItem.en ? itemHeaderHtml() : '') + alertaHtml('erro', t('backendErrorTitle'), t('backendError'));
   }
   area.removeAttribute('aria-busy');
 }
 
+/* Onde comprar e onde vender este item, com as mesmas taxas do explorador */
+function rotasHtml(rotas) {
+  const negocio = parametrosNegocio();
+  const como = [t(negocio.premium ? 'withPremium' : 'withoutPremium'), t('buyMode') + ': ' + t(negocio.buyMode === 'order' ? 'buyOrder' : 'buyInstant').toLowerCase(),
+    t('sellMode') + ': ' + t(negocio.sellMode === 'order' ? 'sellOrder' : 'sellInstant').toLowerCase()].join('; ');
+  const corpo = rotas.length
+    ? tabelaHtml([{ label: t('colRoute') }, { label: t('colBuy'), num: true }, { label: t('colSell'), num: true }, { label: t('colProfit'), num: true }], rotas.map(function (r) {
+      return '<td><span class="amt-rota">' + esc(r.buyCity) + ico('arrow-right') + esc(r.destCity) + '</span>' + (r.quality > 1 ? '<span class="amt-qualidade">' + esc(QUALITY_LABELS[lang][r.quality]) + '</span>' : '') + '</td>' +
+        '<td class="numero">' + fmt(r.buyCost) + idadeHtml(r.buyCostDate) + '</td><td class="numero">' + fmt(r.sellPrice) + idadeHtml(r.sellPriceDate) + '</td>' +
+        '<td class="numero"><span class="amt-lucro">+' + fmt(r.profit) + '</span><span class="amt-data">' + fmtPct(r.pct) + '</span></td>';
+    }))
+    : '<p class="texto-2">' + esc(t('noRoute')) + '</p>';
+  return '<h2>' + esc(t('routesTitle')) + '</h2>' + corpo + '<p class="pequeno texto-2 amt-fonte-rotas">' + esc(como) + '. ' + esc(t('routesHint')) + '</p>';
+}
+
+/* Preço médio ao longo do período, em miniatura */
+function miniGrafico(pontos) {
+  if (pontos.length < 2) return '';
+  const L = 120, A = 28;
+  const precos = pontos.map(function (p) { return p.avgPrice; });
+  const min = Math.min.apply(null, precos), max = Math.max.apply(null, precos);
+  const t0 = pontos[0].at, t1 = pontos[pontos.length - 1].at;
+  const linha = pontos.map(function (p) {
+    return ((p.at - t0) / (t1 - t0) * (L - 4) + 2).toFixed(1) + ',' + (max === min ? A / 2 : (A - 3 - (p.avgPrice - min) / (max - min) * (A - 6))).toFixed(1);
+  }).join(' ');
+  const rotulo = t('trendLabel', { a: fmt(min), b: fmt(max) });
+  return '<svg class="amt-mini" viewBox="0 0 ' + L + ' ' + A + '" role="img" aria-label="' + esc(rotulo) + '"><title>' + esc(rotulo) + '</title><polyline points="' + linha + '"/></svg>';
+}
+
+let pedidoHistorico = 0;
 async function loadHistory() {
   const historyArea = document.getElementById('historyArea');
   if (!historyArea || !selectedItem) return;
+  const meuPedido = ++pedidoHistorico;
   historyArea.setAttribute('aria-busy', 'true');
   historyArea.innerHTML = esqueletoTabela(3, 4);
 
@@ -627,15 +794,16 @@ async function loadHistory() {
   try {
     const res = await fetch('/api/item-history?' + params.toString());
     const data = await res.json();
+    if (meuPedido !== pedidoHistorico) return;
     if (data.status === 'error') {
       historyArea.innerHTML = alertaHtml('aviso', t('noDataTitle'), t('noData'));
     } else if (!data.cities.length) {
       historyArea.innerHTML = vazioHtml('chart-dots', t('historyNoDataTitle'), t('historyNoData'));
     } else {
       historyArea.innerHTML = tabelaHtml([
-        { label: t('historyColCity') }, { label: t('historyColSold'), num: true }, { label: t('historyColAvg'), num: true }
+        { label: t('historyColCity') }, { label: t('historyColSold'), num: true }, { label: t('historyColAvg'), num: true }, { label: t('historyColTrend'), num: true }
       ], data.cities.map(function (c) {
-        return '<td>' + esc(c.city) + '</td><td class="numero">' + fmt(c.qty) + '</td><td class="numero">' + fmt(c.avgPrice) + '</td>';
+        return '<td>' + esc(c.city) + '</td><td class="numero">' + fmt(c.qty) + '</td><td class="numero">' + fmt(c.avgPrice) + '</td><td class="numero">' + miniGrafico(c.points) + '</td>';
       }));
     }
   } catch (e) {
@@ -812,6 +980,7 @@ function renderIslandsGuide() {
 
 /* ---------- Início ---------- */
 (async function init() {
+  aplicarFiltrosSalvos();
   mostrarVista();
   applyLanguage();
   await connectToBackend();
