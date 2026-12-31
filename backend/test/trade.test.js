@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { netTrade, evaluateRoute, routeAge } = require('../trade');
+const { netTrade, evaluateRoute, routeAge, oddPrices } = require('../trade');
 
 test('instant trade with premium pays only the 4% sales tax', () => {
   const r = netTrade({ buyPrice: 1000, sellPrice: 1500, premium: true });
@@ -68,4 +68,16 @@ test('routes with a missing price or the same city are dropped', () => {
 test('a route is as old as its oldest price', () => {
   assert.equal(routeAge(D1, D2, Date.parse('2026-12-31T13:00:00Z')), 3 * 3600 * 1000);
   assert.equal(routeAge(null, D2), null);
+});
+
+test('prices far from the 7 day average are flagged on both sides', () => {
+  assert.deepEqual(oddPrices({ buyPrice: 100, sellPrice: 250, sellMode: 'instant', usualSell: 120, usualBuy: 100 }), { oddSell: true, oddBuy: false });
+  assert.deepEqual(oddPrices({ buyPrice: 40, sellPrice: 110, sellMode: 'instant', usualSell: 120, usualBuy: 100 }), { oddSell: false, oddBuy: true });
+});
+
+test('without sales history only sell orders with a huge gap are distrusted', () => {
+  assert.equal(oddPrices({ buyPrice: 388, sellPrice: 1000000, sellMode: 'order' }).oddSell, true);
+  assert.equal(oddPrices({ buyPrice: 1000, sellPrice: 1500, sellMode: 'order' }).oddSell, false);
+  assert.equal(oddPrices({ buyPrice: 500, sellPrice: 5000, sellMode: 'instant' }).oddSell, false);
+  assert.equal(oddPrices({ buyPrice: 100, sellPrice: 900, sellMode: 'order', usualBuy: 110 }).oddSell, true);
 });

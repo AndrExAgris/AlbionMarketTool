@@ -2,7 +2,7 @@ const express = require('express');
 const fs = require('fs');
 const path = require('path');
 const natsClient = require('./natsClient');
-const { BLACK_MARKET, evaluateRoute } = require('./trade');
+const { BLACK_MARKET, evaluateRoute, oddPrices } = require('./trade');
 const { CITIES, ALL_LOCATIONS, createClient, quoteKey, summarize } = require('./aodp');
 const { version } = require('./package.json');
 
@@ -17,7 +17,7 @@ const REGIONS = ['west', 'europe', 'east'];
 
 const EXCLUDE_RE = [
   /^DEBUG_/, /^GVGSEASONREWARD/, /^HELLGATE_/, /^QUESTITEM/, /^UNIQUE_/, /^LABOURER/, /^HIDEOUT/, /^ROAD_/,
-  /_TOKEN(_|$)/, /PROTOTYPE/, /ARENA_BANNER/, /_BP$/
+  /_TOKEN(_|$)/, /PROTOTYPE/, /ARENA_BANNER/, /_BP$/, /NONTRADABLE/, /KILL_EMOTE/
 ];
 
 const CATEGORY_KEYS = ['resources', 'food', 'weapons', 'armor', 'artifacts', 'bagcape', 'journals', 'furniture', 'other'];
@@ -47,7 +47,7 @@ let catalogReady = false;
 let catalogLoadedAt = null;
 
 async function fetchAndBuildCatalog() {
-  const res = await fetch(ITEMS_URL);
+  const res = await fetch(ITEMS_URL, { signal: AbortSignal.timeout(60 * 1000) });
   if (!res.ok) throw new Error('Failed to fetch items.json: ' + res.status);
   const raw = await res.json();
   const catalog = [];
@@ -73,29 +73,31 @@ async function fetchAndBuildCatalog() {
 async function loadCatalog() {
   try {
     const fresh = await fetchAndBuildCatalog();
+    if (!fresh.length) throw new Error('empty item list');
     CATALOG = fresh;
     catalogReady = true;
     catalogLoadedAt = new Date();
+    // Write aside and rename, so a crash never leaves a broken cache behind
     fs.mkdirSync(DATA_DIR, { recursive: true });
-    fs.writeFileSync(CATALOG_FILE, JSON.stringify(fresh));
-    console.log('Fetched fresh catalog on startup (' + fresh.length + ' items)');
-    return;
+    fs.writeFileSync(CATALOG_FILE + '.tmp', JSON.stringify(fresh));
+    fs.renameSync(CATALOG_FILE + '.tmp', CATALOG_FILE);
+    console.log('Fetched fresh catalog (' + fresh.length + ' items)');
   } catch (e) {
-    console.warn('Could not fetch fresh catalog on startup (' + e.message + '), falling back to disk cache if any');
+    console.warn('Could not refresh the catalog:', e.message);
+    if (!catalogReady) readCachedCatalog();
   }
+  // Daily refresh picks up game patches; retry soon while there is no fresh copy
+  setTimeout(loadCatalog, catalogReady ? DAY : 60 * 1000).unref();
+}
 
+function readCachedCatalog() {
   try {
-    if (fs.existsSync(CATALOG_FILE)) {
-      const cached = JSON.parse(fs.readFileSync(CATALOG_FILE, 'utf8'));
-      CATALOG = cached;
-      catalogReady = true;
-      catalogLoadedAt = fs.statSync(CATALOG_FILE).mtime;
-      console.log('Using cached catalog as fallback (' + cached.length + ' items)');
-    } else {
-      console.error('No catalog available: fresh fetch failed and there is no disk cache yet.');
-    }
+    CATALOG = JSON.parse(fs.readFileSync(CATALOG_FILE, 'utf8'));
+    catalogReady = true;
+    catalogLoadedAt = fs.statSync(CATALOG_FILE).mtime;
+    console.log('Using cached catalog (' + CATALOG.length + ' items)');
   } catch (e) {
-    console.error('Could not read catalog cache fallback:', e.message);
+    console.error('No catalog available yet:', e.message);
   }
 }
 
@@ -161,8 +163,6 @@ function parseSellCities(req, buyCity) {
 // named faction variants (Mistpiercer, Wailing Bow, Bow of Badon, ...).
 const CRAFT_GROUPS = require('./craftGroups.json');
 
-// A price this many times away from the 7 day average is probably bait or a typo.
-const ODD_PRICE_FACTOR = 2;
 const CANDIDATES = 600; // routes that get sales history before the final cut
 const MAX_ROUTES = 100;
 
@@ -179,16 +179,12 @@ async function attachSales(routes, region) {
     const originWeek = summarize(series(r.buyCity), now - 7 * DAY);
     r.volume24h = summarize(series(r.destCity), now - DAY);
     r.volumeWeek = week && { perDay: Math.round(week.qty / 7 * 10) / 10, avgPrice: week.avgPrice };
-    r.oddSell = !!week && r.sellPrice > week.avgPrice * ODD_PRICE_FACTOR;
-    r.oddBuy = !!originWeek && r.buyCost * ODD_PRICE_FACTOR < originWeek.avgPrice;
+    Object.assign(r, oddPrices({ buyPrice: r.buyCost, sellPrice: r.sellPrice, sellMode: r.sellMode, usualSell: week && week.avgPrice || 0, usualBuy: originWeek && originWeek.avgPrice || 0 }));
   });
 }
 
 const app = express();
-app.use((req, res, next) => {
-  res.header('Access-Control-Allow-Origin', '*');
-  next();
-});
+app.disable('x-powered-by');
 
 app.get('/api/health', (req, res) => {
   res.json({ ok: true, version, catalogReady, catalogItems: CATALOG.length, catalogLoadedAt, regions: REGIONS });

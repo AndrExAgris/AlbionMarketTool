@@ -66,4 +66,18 @@ function evaluateRoute(origin, dest, buyCity, sellCity, options, now) {
   };
 }
 
-module.exports = { SALES_TAX, SETUP_FEE, BLACK_MARKET, netTrade, buyQuote, sellQuote, sellModeFor, routeAge, evaluateRoute };
+// Flags prices that are probably bait or a typo. usualSell / usualBuy are the 7 day
+// averages at the destination / origin (0 when nothing sold there).
+const ODD_FACTOR = 2;
+const ODD_FACTOR_UNKNOWN = 5;
+function oddPrices({ buyPrice, sellPrice, sellMode, usualSell = 0, usualBuy = 0 }) {
+  const reference = usualSell || usualBuy;
+  // An instant sale takes a real buy order; a sell order at a price nobody ever paid
+  // is only a wish, so without any sales history a huge gap is enough to distrust it.
+  const oddSell = reference
+    ? sellPrice > reference * ODD_FACTOR && (usualSell > 0 || sellMode === 'order')
+    : sellMode === 'order' && sellPrice > buyPrice * ODD_FACTOR_UNKNOWN;
+  return { oddSell, oddBuy: usualBuy > 0 && buyPrice * ODD_FACTOR < usualBuy };
+}
+
+module.exports = { SALES_TAX, SETUP_FEE, BLACK_MARKET, netTrade, buyQuote, sellQuote, sellModeFor, routeAge, evaluateRoute, oddPrices };
